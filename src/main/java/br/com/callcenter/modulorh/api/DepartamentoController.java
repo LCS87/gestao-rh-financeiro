@@ -23,13 +23,13 @@ public class DepartamentoController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR','FINANCEIRO','TI')")
     public ResponseEntity<List<Departamento>> listar() {
         return ResponseEntity.ok(departamentoService.listarTodos());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR','FINANCEIRO','TI')")
     public ResponseEntity<Departamento> buscarPorId(@PathVariable UUID id) {
         return ResponseEntity.ok(departamentoService.buscarPorId(id));
     }

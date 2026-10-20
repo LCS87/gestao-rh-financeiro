@@ -25,40 +25,40 @@ public class VendaController {
 
     private final VendaService vendaService;
 
-    public record NovaVendaRequest(UUID sellerId, BigDecimal amount) {}
+    public record NovaVendaRequest(UUID sellerId, BigDecimal amount, UUID campanhaId) {}
 
     @PostMapping
     @Operation(summary = "Registrar nova venda")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'VISUALIZADOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
     public ResponseEntity<VendaDto> registrarVenda(@RequestBody NovaVendaRequest request) {
-        VendaDto venda = vendaService.registrarVenda(request.sellerId(), request.amount());
+        VendaDto venda = vendaService.registrarVenda(request.sellerId(), request.amount(), request.campanhaId());
         return ResponseEntity.status(HttpStatus.CREATED).body(venda);
     }
 
     @GetMapping
     @Operation(summary = "Lista histórico de todas as vendas brutos")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'TI')")
     public ResponseEntity<List<VendaDto>> listarVendas() {
         return ResponseEntity.ok(vendaService.listarVendas());
     }
 
     @GetMapping("/resumo-mensal")
     @Operation(summary = "Resumo global do Dashboard (Total Mensal, Semanal, Diário)")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'VISUALIZADOR', 'FINANCEIRO', 'RH')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'VISUALIZADOR', 'FINANCEIRO', 'RH', 'TI')")
     public ResponseEntity<ResumoVendasDto> getResumoMensal() {
         return ResponseEntity.ok(vendaService.getResumoVendas());
     }
 
     @GetMapping("/ranking-diario")
     @Operation(summary = "Ranking entre os vendedores e Meta base Diária cruzada")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'VISUALIZADOR', 'FINANCEIRO', 'RH')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'VISUALIZADOR', 'FINANCEIRO', 'RH', 'TI')")
     public ResponseEntity<List<RankingVendedorDto>> getRankingDiario() {
         return ResponseEntity.ok(vendaService.getRankingDiario());
     }
 
     @GetMapping("/historico-global")
     @Operation(summary = "Gráfico Recharts: Histórico diário global de vendas")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'TI')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'TI', 'FINANCEIRO', 'RH')")
     public ResponseEntity<List<HistoricoVendasDto>> getHistoricoGlobal(@RequestParam(defaultValue = "30") int dias) {
         return ResponseEntity.ok(vendaService.getHistoricoGlobal(dias));
     }

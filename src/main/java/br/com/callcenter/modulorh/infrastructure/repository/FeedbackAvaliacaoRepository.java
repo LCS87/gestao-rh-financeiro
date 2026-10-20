@@ -56,7 +56,7 @@ public interface FeedbackAvaliacaoRepository extends JpaRepository<FeedbackAvali
     List<Object[]> contarFeedbacksPorStatus(@Param("cicloId") UUID cicloId);
 
     @Query("SELECT f FROM FeedbackAvaliacao f " +
-           "WHERE f.avaliacao.funcionario.departamento.id = :departamentoId " +
+           "WHERE f.avaliacao.funcionario.departamentoId = :departamentoId " +
            "AND f.status IN :statusList")
     List<FeedbackAvaliacao> findByDepartamentoEStatus(
             @Param("departamentoId") UUID departamentoId,

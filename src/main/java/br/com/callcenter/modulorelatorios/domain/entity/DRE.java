@@ -26,59 +26,59 @@ public class DRE {
     private String periodo;
 
     // Receitas
-    @Column(name = "receita_vendas", precision = 19, scale = 2)
+    @Column(name = "receita_vendas")
     private Double receitaVendas;
 
-    @Column(name = "outras_receitas", precision = 19, scale = 2)
+    @Column(name = "outras_receitas")
     private Double outrasReceitas;
 
     // Receita Total
-    @Column(name = "receita_total", precision = 19, scale = 2)
+    @Column(name = "receita_total")
     private Double receitaTotal;
 
     // Custo das Vendas (COGS)
-    @Column(name = "custo_vendas", precision = 19, scale = 2)
+    @Column(name = "custo_vendas")
     private Double custoVendas;
 
     // Lucro Bruto
-    @Column(name = "lucro_bruto", precision = 19, scale = 2)
+    @Column(name = "lucro_bruto")
     private Double lucroBruto;
 
     // Despesas Operacionais
-    @Column(name = "despesas_administrativas", precision = 19, scale = 2)
+    @Column(name = "despesas_administrativas")
     private Double despesasAdministrativas;
 
-    @Column(name = "despesas_comerciais", precision = 19, scale = 2)
+    @Column(name = "despesas_comerciais")
     private Double despesasComerciais;
 
-    @Column(name = "despesas_financeiras", precision = 19, scale = 2)
+    @Column(name = "despesas_financeiras")
     private Double despesasFinanceiras;
 
-    @Column(name = "outras_despesas", precision = 19, scale = 2)
+    @Column(name = "outras_despesas")
     private Double outrasDespesas;
 
     // Despesas Total
-    @Column(name = "despesas_total", precision = 19, scale = 2)
+    @Column(name = "despesas_total")
     private Double despesasTotal;
 
     // Lucro Operacional (EBITDA)
-    @Column(name = "lucro_operacional", precision = 19, scale = 2)
+    @Column(name = "lucro_operacional")
     private Double lucroOperacional;
 
     // Resultado Financeiro
-    @Column(name = "resultado_financeiro", precision = 19, scale = 2)
+    @Column(name = "resultado_financeiro")
     private Double resultadoFinanceiro;
 
     // Lucro Antes do Imposto (EBIT)
-    @Column(name = "lucro_antes_imposto", precision = 19, scale = 2)
+    @Column(name = "lucro_antes_imposto")
     private Double lucroAntesImposto;
 
     // Impostos
-    @Column(name = "impostos", precision = 19, scale = 2)
+    @Column(name = "impostos")
     private Double impostos;
 
     // Lucro Líquido
-    @Column(name = "lucro_liquido", precision = 19, scale = 2)
+    @Column(name = "lucro_liquido")
     private Double lucroLiquido;
 
     @Column(name = "created_at", nullable = false)

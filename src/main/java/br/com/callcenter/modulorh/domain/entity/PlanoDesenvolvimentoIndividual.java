@@ -46,7 +46,7 @@ public class PlanoDesenvolvimentoIndividual {
     @Column(name = "data_termino_real")
     private LocalDate dataTerminoReal;
 
-    @Column(name = "percentual_conclusao", precision = 5, scale = 2)
+    @Column(name = "percentual_conclusao")
     private Double percentualConclusao = 0.0;
 
     @Column(name = "data_criacao", nullable = false)

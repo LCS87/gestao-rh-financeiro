@@ -121,7 +121,7 @@ export function useHistoricoGlobal(dias: number = 30) {
       const { data } = await api.get(`/rh/vendas/historico-global?dias=${dias}`);
       return data;
     },
-    enabled: !!user && (user.level === 'admin' || user.level === 'supervisor' || user.level === 'ti'),
+    enabled: !!user && (user.level === 'admin' || user.level === 'supervisor' || user.level === 'ti' || user.level === 'financeiro' || user.level === 'rh'),
   });
 }
 
@@ -143,19 +143,28 @@ export function useAddSale() {
       const { data } = await api.post('/rh/vendas', body);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['sales'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['sales'] });
+      qc.invalidateQueries({ queryKey: ['resumo-vendas'] });
+      qc.invalidateQueries({ queryKey: ['historico-global'] });
+      qc.invalidateQueries({ queryKey: ['operacao-resumo'] });
+      qc.invalidateQueries({ queryKey: ['operacao-indicadores'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-indicators'] });
+    },
   });
 }
 
 // ── Dashboard ───────────────────────────────────────────
 
 export function useDashboardIndicators() {
+  const { hasPermission } = useAuth();
   return useQuery<DashboardIndicators>({
     queryKey: ['dashboard-indicators'],
     queryFn: async () => {
       const { data } = await api.get<DashboardIndicators>('/rh/dashboard/indicadores');
       return data;
     },
+    enabled: hasPermission('supervisor'),
   });
 }
 

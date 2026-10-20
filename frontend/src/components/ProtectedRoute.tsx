@@ -6,10 +6,15 @@ import { LoadingSpinner } from './Layout';
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredLevel?: 'ti' | 'admin' | 'supervisor' | 'user' | 'financeiro' | 'rh';
+  allowedRoles?: string[];
 }
 
-export default function ProtectedRoute({ children, requiredLevel }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading, hasPermission } = useAuth();
+export default function ProtectedRoute({
+  children,
+  requiredLevel,
+  allowedRoles,
+}: ProtectedRouteProps) {
+  const { isAuthenticated, isLoading, hasPermission, hasAnyRole } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -24,7 +29,10 @@ export default function ProtectedRoute({ children, requiredLevel }: ProtectedRou
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (requiredLevel && !hasPermission(requiredLevel)) {
+  const semNivel = requiredLevel ? !hasPermission(requiredLevel) : false;
+  const semPapel = allowedRoles ? !hasAnyRole(...allowedRoles) : false;
+
+  if (semNivel || semPapel) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-900">
         <div className="text-center">

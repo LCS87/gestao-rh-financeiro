@@ -17,6 +17,7 @@ public class VendaDto {
     private UUID id;
     private UUID vendedorId;
     private String vendedorNome;
+    private UUID campanhaId;
     private BigDecimal valor;
     private LocalDateTime dataVenda;
 }

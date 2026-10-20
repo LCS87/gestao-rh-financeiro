@@ -26,7 +26,7 @@ public class AnalyticsIndicator {
     private String indicador;
 
     // Valor calculado do indicador
-    @Column(nullable = false, precision = 19, scale = 4)
+    @Column(nullable = false)
     private Double valor;
 
     // Período: YYYY-MM

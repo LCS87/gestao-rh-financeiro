@@ -35,8 +35,8 @@ public interface ContaPagarRepository extends JpaRepository<ContaPagar, UUID> {
 
     List<ContaPagar> findByFornecedorContainingIgnoreCase(String fornecedor);
 
-    List<ContaPagar> findByVencimento(LocalDate dataVencimento);
+    List<ContaPagar> findByDataVencimento(LocalDate dataVencimento);
 
-    @Query("SELECT c FROM ContaPagar c WHERE SUBSTRING(c.dataVencimento, 1, 7) = :periodo")
-    List<ContaPagar> findByPeriodo(String periodo);
+    @Query(value = "SELECT * FROM contas_pagar c WHERE to_char(c.data_vencimento, 'YYYY-MM') = :periodo ORDER BY c.data_vencimento", nativeQuery = true)
+    List<ContaPagar> findByPeriodo(@Param("periodo") String periodo);
 }

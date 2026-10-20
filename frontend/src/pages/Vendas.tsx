@@ -3,9 +3,12 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Input } from '../components/ui/Input';
 import { useSalesData, useAddSale, useHistoricoPessoal } from '../hooks/useApi';
+import { useCampanhas } from '../hooks/useOperacao';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { PageLoading } from '../components/Layout';
+import { useToast } from '../components/Toast';
+import { apiErrorMessage } from '../lib/format';
 import { LineChart as LineChartIcon, Trophy, BarChart3 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import type { Vendedor } from '../types';
@@ -21,7 +24,8 @@ import {
 } from 'recharts';
 
 export function VendasPage() {
-  const { user } = useAuth();
+  const { user, hasAnyRole } = useAuth();
+  const { showToast } = useToast();
   const { data: salesData, isLoading } = useSalesData();
 
   // Busca META_VENDAS_DIARIA das configurações
@@ -37,13 +41,24 @@ export function VendasPage() {
   const GOAL = metaValue ? parseFloat(metaValue) : 1400;
 
   const addSale = useAddSale();
+  const canRegister = hasAnyRole('ADMIN', 'SUPERVISOR');
+  const { data: campanhas = [] } = useCampanhas(canRegister);
 
   const [selectedSeller, setSelectedSeller] = React.useState('');
   const [saleAmount, setSaleAmount] = React.useState('');
+  const [selectedCampanha, setSelectedCampanha] = React.useState('');
+
+  const campanhasAtivas = React.useMemo(
+    () => campanhas.filter((campanha) => campanha.status === 'ATIVA'),
+    [campanhas]
+  );
 
   const [daysLimit, setDaysLimit] = React.useState<number>(30);
 
-  const { data: historicoPessoal } = useHistoricoPessoal(user?.id, daysLimit);
+  const myData = (salesData || []).find(
+    (v) => v.nome === user?.name || v.id === user?.id
+  );
+  const { data: historicoPessoal } = useHistoricoPessoal(myData?.id, daysLimit);
 
   if (isLoading) {
     return <PageLoading text="Carregando vendas..." />;
@@ -55,21 +70,20 @@ export function VendasPage() {
         await addSale.mutateAsync({
           sellerId: selectedSeller,
           amount: parseFloat(saleAmount),
+          campanhaId: selectedCampanha || undefined,
         });
         setSelectedSeller('');
         setSaleAmount('');
-        console.log('Venda adicionada com sucesso!');
+        setSelectedCampanha('');
+        showToast('Venda registrada com sucesso.', 'success');
       } catch (error) {
-        console.error('Erro ao registrar venda:', error);
+        showToast(apiErrorMessage(error, 'Erro ao registrar venda.'), 'error');
       }
     }
   };
 
   // Ordenar por vendas diárias (decrescente)
   const sortedSales = [...(salesData || [])].sort((a, b) => b.vendasDiarias - a.vendasDiarias);
-  
-  // Dados do usuário atual (se aplicável)
-  const myData = sortedSales.find(v => v.nome === user?.name || v.id.toString() === user?.id);
 
   const chartDataToShow = historicoPessoal || [];
 
@@ -84,14 +98,14 @@ export function VendasPage() {
         </p>
       </div>
 
-      {/* Adicionar Venda (Somente para TI, Admin, Supervisor) */}
-      {user?.level !== 'user' && (
+      {/* Adicionar Venda (Administrador/Supervisor) */}
+      {canRegister && (
         <Card>
           <CardHeader>
             <CardTitle>Registrar Venda</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
                 <label htmlFor="vendedor" className="block text-sm font-medium text-slate-300 mb-2">
                   Vendedor
@@ -105,7 +119,26 @@ export function VendasPage() {
                   <option value="">Selecione um vendedor</option>
                   {salesData?.map((vendedor: Vendedor) => (
                     <option key={vendedor.id} value={vendedor.id}>
-                      {vendedor.nome} - Meta(1400)
+                      {vendedor.nome} — Meta R$ {GOAL.toLocaleString('pt-BR')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="campanha" className="block text-sm font-medium text-slate-300 mb-2">
+                  Campanha
+                </label>
+                <select
+                  id="campanha"
+                  value={selectedCampanha}
+                  onChange={(e) => setSelectedCampanha(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-700 text-white rounded border border-slate-600 focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="">Sem campanha</option>
+                  {campanhasAtivas.map((campanha) => (
+                    <option key={campanha.id} value={campanha.id}>
+                      {campanha.nome} — {campanha.clienteNome}
                     </option>
                   ))}
                 </select>
@@ -202,7 +235,7 @@ export function VendasPage() {
         </Card>
       )}
 
-      {/* Ranking (Somente para TI, Admin, Supervisor) */}
+      {/* Ranking (Administrador, Supervisor, Financeiro, RH e TI) */}
       {user?.level !== 'user' && (
         <Card>
           <CardHeader>

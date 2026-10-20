@@ -11,9 +11,13 @@ import Avaliacoes from './pages/Avaliacoes';
 import Beneficios from './pages/Beneficios';
 import { Escalas } from './pages/Escalas';
 import Cargos from './pages/Cargos';
+import Campanhas from './pages/Campanhas';
+import Clientes from './pages/Clientes';
+import Contratos from './pages/Contratos';
 import DashboardPage from './pages/Dashboard';
 import Departamentos from './pages/Departamentos';
 import Documentos from './pages/Documentos';
+import Equipes from './pages/Equipes';
 import { Ferias } from './pages/Ferias';
 import { FluxoCaixa } from './pages/FluxoCaixa';
 import { FuncionariosPage } from './pages/Funcionarios';
@@ -22,6 +26,7 @@ import { LoginPage } from './pages/LoginPage';
 import Mural from './pages/Mural';
 import { Ponto } from './pages/Ponto';
 import { Comissoes } from './pages/Comissoes';
+import Produtividade from './pages/Produtividade';
 import { Relatorios } from './pages/Relatorios';
 import SettingsPage from './pages/Settings';
 import { VendasPage } from './pages/Vendas';
@@ -192,6 +197,70 @@ function App() {
                     <ProtectedRoute requiredLevel="supervisor">
                       <Layout>
                         <Comissoes />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/clientes"
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={['ADMIN', 'FINANCEIRO', 'SUPERVISOR', 'RH', 'TI']}
+                    >
+                      <Layout>
+                        <Clientes />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/contratos"
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={['ADMIN', 'FINANCEIRO', 'SUPERVISOR', 'RH', 'TI']}
+                    >
+                      <Layout>
+                        <Contratos />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/operacao"
+                  element={<Navigate to="/operacao/produtividade" replace />}
+                />
+                <Route
+                  path="/operacao/campanhas"
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={['ADMIN', 'FINANCEIRO', 'SUPERVISOR', 'RH', 'TI']}
+                    >
+                      <Layout>
+                        <Campanhas />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/operacao/equipes"
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={['ADMIN', 'FINANCEIRO', 'SUPERVISOR', 'RH', 'TI']}
+                    >
+                      <Layout>
+                        <Equipes />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/operacao/produtividade"
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={['ADMIN', 'FINANCEIRO', 'SUPERVISOR', 'RH', 'TI']}
+                    >
+                      <Layout>
+                        <Produtividade />
                       </Layout>
                     </ProtectedRoute>
                   }

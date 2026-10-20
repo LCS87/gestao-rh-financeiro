@@ -12,6 +12,7 @@ Este sistema foi projetado para resolver os principais desafios de gestão de RH
 - ✅ Cálculo de comissões complexas por vendas
 - ✅ Folha de pagamento com variáveis e descontos
 - ✅ Fluxo de caixa integrado com provisão de folha
+- ✅ Clientes, contratos, campanhas e alocação de equipes com margem estimada por campanha
 - ✅ Operação em servidor local sem dependência de nuvem
 
 ## 🏗️ Arquitetura
@@ -25,6 +26,8 @@ br.com.callcenter/
 ├── core/                  # Segurança (JWT), config, auditoria, usuários, parâmetros
 ├── modulorh/              # Funcionários, departamentos, ponto, escalas, férias,
 │                          # admissão/demissão, documentos, vendas, benefícios, engajamento
+├── moduloclientes/        # Clientes contratantes, contratos e condições comerciais
+├── modulooperacao/        # Campanhas, alocação de equipes e indicadores de operação
 ├── modulofinanceiro/      # Contas, folha de pagamento, agendamentos, contracheques
 ├── modulo_comissoes/      # Regras de comissão, apuração e simulação
 ├── moduloanalytics/       # Indicadores e analytics (parcial — placeholders restantes)
@@ -44,7 +47,7 @@ Dentro de cada package, a organização segue camadas **API (Controller) → App
 - **Spring Data JPA + Hibernate**
 - **PostgreSQL 15** (docker-compose: porta 5432, banco `gestao_rh_financeiro`)
 - **Redis 7** (declarado; uso atual limitado a `@Cacheable` em parâmetros)
-- **Flyway** (V1–V9, V12–V17; perfil base com Flyway ativo apontando para o compose)
+- **Flyway** (V1–V18; habilitado nos perfis `dev` e `prod`, desabilitado no perfil base)
 - **JasperReports** (Relatórios PDF e contracheque)
 - **SpringDoc OpenAPI** (Documentação API)
 
@@ -103,13 +106,7 @@ SPRING_PROFILES_ACTIVE=dev
 
 4. **Execute as migrações do banco**
 
-As migrações são executadas automaticamente via Flyway na inicialização:
-- `V1__create_base_tables.sql`
-- `V2__create_usuarios_table.sql`
-- `V3__create_admissao_demissao_documentos_tables.sql`
-- `V4__fix_salario_base_column_type.sql`
-- `V5__create_escalas_ponto_ferias_afastamentos.sql`
-- `V7__fix_folha_pagamento_ano_mes_column.sql`
+As migrações são executadas automaticamente via Flyway na inicialização, de **V1 até V18** (inclui a V18, que cria clientes, contratos, campanhas e a alocação de equipes). A V15 foi ajustada para criar as FKs de avaliação somente depois da tabela `formularios_avaliacao`, permitindo instalação limpa em banco vazio.
 
 5. **Execute o backend**
 
@@ -194,6 +191,74 @@ http://localhost:8080/swagger-ui.html
 - `POST /financeiro/folha-pagamento/funcionario/{id}/mes/{anoMes}` - Gerar folha
 - `GET /financeiro/contracheques/{id}/pdf` - Baixar contracheque
 - `POST /financeiro/agendamento-folha/gerar/{anoMes}` - Gerar folhas mensais
+
+#### Módulo Clientes e Contratos
+- `GET /clientes` - Listar clientes contratantes
+- `POST /clientes` - Cadastrar cliente (ADMIN/FINANCEIRO)
+- `PUT /clientes/{id}` - Atualizar cliente (ADMIN/FINANCEIRO)
+- `DELETE /clientes/{id}` - Excluir cliente sem contratos (ADMIN/TI)
+- `GET /contratos` - Listar contratos
+- `GET /contratos/cliente/{clienteId}` - Contratos de um cliente
+- `POST /contratos` - Cadastrar contrato (ADMIN/FINANCEIRO)
+- `PUT /contratos/{id}` - Atualizar contrato (ADMIN/FINANCEIRO)
+- `DELETE /contratos/{id}` - Excluir contrato sem campanhas (ADMIN/TI)
+
+#### Módulo Operação
+- `GET /operacao/campanhas` - Listar campanhas
+- `POST /operacao/campanhas` - Criar campanha (ADMIN/SUPERVISOR)
+- `PUT /operacao/campanhas/{id}` - Atualizar campanha (ADMIN/SUPERVISOR)
+- `DELETE /operacao/campanhas/{id}` - Excluir campanha (ADMIN/TI)
+- `GET /operacao/campanhas/{id}/equipes` - Equipes alocadas na campanha
+- `POST /operacao/campanhas/equipes` - Alocar equipe (ADMIN/SUPERVISOR)
+- `DELETE /operacao/campanhas/{campanhaId}/equipes/{equipeId}` - Remover alocação (ADMIN/SUPERVISOR/TI)
+- `GET /operacao/equipes/{equipeId}/campanhas` - Campanhas de uma equipe
+- `GET /operacao/resumo` - Totais da operação (clientes, contratos, campanhas, headcount, receita, custo e margem)
+- `GET /operacao/indicadores` - Indicadores por campanha (receita rateada, custo, margem, vendas e meta)
+
+### Clientes → Contratos → Campanhas → Equipes
+
+A base comercial segue uma cadeia única, sem duplicar dados:
+
+```
+Cliente 1─N Contrato 1─N Campanha N─N Equipe
+                               └── Vendas (campanha_id opcional)
+```
+
+- **Cliente**: empresa contratante (CNPJ único).
+- **Contrato**: condição comercial do cliente, com `valorMensal` e vigência.
+- **Campanha**: operação executada dentro de um contrato, com status e meta mensal.
+- **EquipeCampanha**: aloca uma equipe (e, portanto, seus funcionários) a uma campanha.
+- **Venda**: pode apontar para uma campanha; vendas antigas continuam válidas sem vínculo.
+
+#### Como a margem é calculada (estimativa gerencial)
+
+- **Receita da campanha** = `valorMensal` do contrato ÷ quantidade de campanhas do contrato.
+- **Custo da campanha** = soma do `salarioBase` dos funcionários **ATIVOS** das equipes alocadas à campanha.
+- **Margem** = receita rateada − custo estimado; **margem %** = margem ÷ receita rateada.
+
+No resumo global do Dashboard/Produtividade:
+
+- **Receita contratada / mês** = soma do `valorMensal` de todos os contratos **ATIVOS**.
+- **Receita operacional ativa** = soma da receita rateada apenas das campanhas **ATIVAS**.
+- **Custo estimado / mês** = salários base dos funcionários ativos em alocações **vigentes** de campanhas ativas.
+- **Margem estimada** = receita operacional ativa − custo estimado; o percentual usa a receita operacional ativa como denominador.
+
+> ⚠️ O custo **não inclui** INSS, FGTS, férias, 13º, benefícios, provisões ou custos indiretos. A margem é gerencial e estimada, não substitui a DRE contábil. Contratos sem campanha ativa aparecem na receita contratada, mas não entram na margem operacional.
+
+### Permissões das novas telas
+
+| Tela / rota | Leitura | Escrita | Exclusão |
+|---|---|---|---|
+| `/clientes` | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | ADMIN, FINANCEIRO | ADMIN, TI |
+| `/contratos` | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | ADMIN, FINANCEIRO | ADMIN, TI |
+| `/operacao/campanhas` | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | ADMIN, SUPERVISOR | ADMIN, TI |
+| `/operacao/equipes` (equipes) | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | ADMIN, RH | ADMIN, TI |
+| `/operacao/equipes` (alocação) | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | ADMIN, SUPERVISOR | ADMIN, SUPERVISOR, TI |
+| `/operacao/produtividade` | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | — | — |
+
+> **Vendas**: o registro de uma nova venda é restrito a **ADMIN** e **SUPERVISOR**. O ranking e o resumo são somente leitura para os demais perfis autorizados. Ao vincular uma campanha, o backend exige que ela esteja **ATIVA**.
+
+> **Telefonia**: TMA, TME, nível de serviço e aderência à escala **não são inventados**. Esses indicadores exigem integração com discador/PABX ou importação de arquivos e ainda não estão implementados; a tela de Produtividade exibe um aviso explícito sobre essa limitação.
 
 ## 🧪 Testes
 
@@ -284,6 +349,19 @@ gestao-rh-financeiro/
 - ~~Testes com usuários reais finalizados~~ (não confirmado — cobertura ainda parcial)
 - ~~Deploy finalizado~~ (não realizado — sem Dockerfile da aplicação nem pipeline CI)
 
+### Fase 6: Operação, Clientes e Contratos ✅
+- ✅ Modelo comercial `Cliente → Contrato → Campanha → EquipeCampanha`
+- ✅ Vínculo opcional de vendas a campanhas (`vendas.campanha_id`)
+- ✅ CRUD de clientes e contratos com validação e bloqueio de exclusão
+- ✅ CRUD de campanhas, alocação/desalocação de equipes
+- ✅ Indicadores por campanha: receita rateada, custo estimado, margem, vendas e meta
+- ✅ Novas telas: Clientes, Contratos, Campanhas, Equipes e Produtividade
+- ✅ Sidebar agrupada por área, com filtro de permissões por rota
+- ✅ Dashboard sem métricas fixas: headcount, receita contratada, margem e resumo da operação vêm das APIs
+- ✅ Itens de menu e ações alinhados às regras `@PreAuthorize` do backend
+- ⏳ Pendente: integração com discador/PABX para TMA, TME e nível de serviço
+- ⏳ Pendente: custo com encargos/benefícios/provisões para margem contábil (hoje é estimativa por salário base)
+
 ## 🔒 Segurança
 
 - Autenticação via JWT com refresh token
@@ -345,6 +423,15 @@ Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
 - **Dashboard Financeiro**: Widgets em tempo real e KPIs
 - **Relatórios Gerenciais**: Análises e exportações
 
+### Módulo Operação e Comercial ✅
+- **Clientes**: cadastro de empresas contratantes, com CNPJ único e status
+- **Contratos**: valor mensal, vigência, modelo de cobrança, SLA e status
+- **Campanhas**: vínculo com contrato, meta mensal, status e período
+- **Equipes**: alocação em campanhas com data de início/fim
+- **Indicadores por campanha**: receita rateada, custo estimado, margem, vendas e atingimento de meta
+- **Vendas vinculadas**: venda pode ser associada a uma campanha ativa
+- **Produtividade**: tela dedicada, com aviso explícito de que métricas de telefonia não são estimadas
+
 ### Módulo Testes 🚧 (em andamento)
 - **Testes unitários backend**: JUnit 5 + Mockito — cálculo de rescisão, regras de comissão, JWT provider (`src/test/java`)
 - ⏳ Pendente: testes de integração com Testcontainers, Vitest + React Testing Library no frontend, meta de cobertura > 70%
@@ -403,11 +490,15 @@ Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
 5. ~~**RabbitMQ**~~: decisão tomada na Fase 5 — **removido** (sem producer/consumer no código).
 6. **Placeholders restantes**: alguns indicadores de analytics ainda estimados.
 7. **Backlog call center**: WebSocket (metas/documentos a vencer), pausas NR-17, exportação AFD/AFDT (Portaria 671), vinculação em lote de escalas, conclusão do módulo de avaliação de desempenho.
-8. **docs/ROADMAP.md**: desatualizado — precisa ser reconciliado com o status real acima.
+8. **Telefonia**: TMA, TME, nível de serviço e aderência à escala dependem de integração com discador/PABX ou importação de arquivos; não há dados reais nem estimativas fabricadas.
+9. **Margem contábil**: o custo por campanha usa salário base, sem encargos, benefícios e provisões. Para fechamento contábil, usar a DRE.
+10. **Migrations x Hibernate**: o perfil base usa `ddl-auto: update`; as migrations V1–V18 criam a maior parte do schema, mas algumas tabelas/colunas ainda são completadas pelo Hibernate. Não trocar para `validate` sem reconciliar 100% das migrations.
+11. **docs/ROADMAP.md**: desatualizado — precisa ser reconciliado com o status real acima.
 
 ---
 
 **Versão**: 1.0.0-SNAPSHOT  
 **Última atualização**: Outubro 2026  
-**Status**: Fases 1–4 concluídas ✅ | Fase 5 em andamento 🚧 (segurança P0/P1 e testes unitários backend entregues; pendentes: CI/CD, Dockerfile da app, testes frontend, Testcontainers).  
+**Status**: Fases 1–4 e 6 concluídas ✅ | Fase 5 em andamento 🚧 (segurança P0/P1, testes unitários backend e vertical de Operação/Clientes/Contratos entregues; pendentes: CI/CD, Dockerfile da app, testes frontend, Testcontainers e integração de telefonia).
+
 **Acesso**: Local (Vite na porta 3007) — deploy externo ainda não configurado.

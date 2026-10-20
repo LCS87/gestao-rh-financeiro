@@ -23,6 +23,22 @@ public interface VendaRepository extends JpaRepository<Venda, UUID> {
     @Query("SELECT COALESCE(SUM(v.valor), 0) FROM Venda v WHERE v.dataVenda >= :inicio AND v.dataVenda <= :fim")
     Double sumValorByPeriodo(@Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
 
+    // Soma das vendas de uma campanha em um período
+    @Query("SELECT COALESCE(SUM(v.valor), 0) FROM Venda v WHERE v.campanhaId = :campanhaId AND v.dataVenda >= :inicio AND v.dataVenda <= :fim")
+    Double sumValorByCampanhaIdAndPeriodo(@Param("campanhaId") UUID campanhaId, @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+    // Soma total das vendas de uma campanha
+    @Query("SELECT COALESCE(SUM(v.valor), 0) FROM Venda v WHERE v.campanhaId = :campanhaId")
+    Double sumValorByCampanhaId(@Param("campanhaId") UUID campanhaId);
+
+    // Totais agrupados por campanha (evita N+1 nos indicadores)
+    @Query("SELECT v.campanhaId, COALESCE(SUM(v.valor), 0) FROM Venda v WHERE v.campanhaId IS NOT NULL GROUP BY v.campanhaId")
+    List<Object[]> sumValorGroupByCampanha();
+
+    // Totais agrupados por campanha em um período
+    @Query("SELECT v.campanhaId, COALESCE(SUM(v.valor), 0) FROM Venda v WHERE v.campanhaId IS NOT NULL AND v.dataVenda >= :inicio AND v.dataVenda <= :fim GROUP BY v.campanhaId")
+    List<Object[]> sumValorGroupByCampanhaAndPeriodo(@Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
     @Query("SELECT v.vendedor.id as vendedorId, v.vendedor.nome as vendedorNome, COALESCE(SUM(v.valor), 0) as total FROM Venda v WHERE v.dataVenda >= :inicio AND v.dataVenda <= :fim GROUP BY v.vendedor.id, v.vendedor.nome")
     List<Object[]> queryRankingVendas(@Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
 

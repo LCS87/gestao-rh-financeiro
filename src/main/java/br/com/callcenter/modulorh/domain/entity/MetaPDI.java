@@ -38,7 +38,7 @@ public class MetaPDI {
     @Column(nullable = false)
     private Integer peso = 1; // Peso relativo da meta no plano (1-10)
 
-    @Column(name = "percentual_conclusao", precision = 5, scale = 2)
+    @Column(name = "percentual_conclusao")
     private Double percentualConclusao = 0.0;
 
     @Column(name = "data_prevista_conclusao", nullable = false)

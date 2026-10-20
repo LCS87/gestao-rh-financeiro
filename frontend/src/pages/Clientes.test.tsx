@@ -1,49 +1,14 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import Clientes from './Clientes';
-import { AuthProvider } from '../contexts/AuthContext';
-import { ToastProvider } from '../components/Toast';
-import { ConfirmProvider } from '../components/ConfirmDialog';
 import { server } from '../mocks/server';
 import { API_BASE } from '../mocks/handlers';
+import { autenticarAdmin, renderComProvedores } from '../test/render';
 
 function renderClientes() {
-  const client = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  });
-
-  return render(
-    <QueryClientProvider client={client}>
-      <AuthProvider>
-        <ToastProvider>
-          <ConfirmProvider>
-            <Clientes />
-          </ConfirmProvider>
-        </ToastProvider>
-      </AuthProvider>
-    </QueryClientProvider>,
-  );
-}
-
-function autenticarAdmin() {
-  localStorage.setItem('accessToken', 'token-teste');
-  localStorage.setItem('refreshToken', 'refresh-teste');
-  localStorage.setItem(
-    'auth_user',
-    JSON.stringify({
-      id: 'u1',
-      username: 'admin',
-      level: 'admin',
-      name: 'Administrador',
-      roles: ['ADMIN'],
-    }),
-  );
+  return renderComProvedores(<Clientes />);
 }
 
 describe('Clientes', () => {

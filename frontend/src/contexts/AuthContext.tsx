@@ -7,6 +7,7 @@ interface User {
   username: string;
   level: 'ti' | 'admin' | 'supervisor' | 'user' | 'financeiro' | 'rh';
   name: string;
+  roles: string[];
 }
 
 interface AuthState {
@@ -19,6 +20,7 @@ interface AuthContextType extends AuthState {
   login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
   hasPermission: (requiredLevel: 'ti' | 'admin' | 'supervisor' | 'user' | 'financeiro' | 'rh') => boolean;
+  hasAnyRole: (...roles: string[]) => boolean;
 }
 
 // Reducer
@@ -53,6 +55,31 @@ function roleToLevel(roles: string[] | string): 'ti' | 'admin' | 'supervisor' | 
   return 'user';
 }
 
+export function normalizarRole(role: string): string {
+  return role.replace(/^ROLE_/i, '').toUpperCase();
+}
+
+function rolesDoNivel(level: User['level']): string[] {
+  const mapa: Record<User['level'], string[]> = {
+    ti: ['TI'],
+    admin: ['ADMIN'],
+    financeiro: ['FINANCEIRO'],
+    rh: ['RH'],
+    supervisor: ['SUPERVISOR'],
+    user: ['VISUALIZADOR'],
+  };
+  return mapa[level] ?? ['VISUALIZADOR'];
+}
+
+function montarRoles(payload: Record<string, unknown>): string[] {
+  const bruto = payload.roles ?? payload.authorities ?? payload.role ?? [];
+  const lista = Array.isArray(bruto) ? bruto : [bruto];
+  const roles = lista
+    .filter((valor): valor is string => typeof valor === 'string' && valor.length > 0)
+    .map(normalizarRole);
+  return roles.length > 0 ? roles : ['VISUALIZADOR'];
+}
+
 // Context
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -70,7 +97,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const token = localStorage.getItem('accessToken');
     if (storedUser && token) {
       try {
-        const user = JSON.parse(storedUser);
+        const parsed = JSON.parse(storedUser) as User;
+        const user: User = {
+          ...parsed,
+          roles: parsed.roles?.length ? parsed.roles : rolesDoNivel(parsed.level),
+        };
         dispatch({ type: 'LOGIN_SUCCESS', payload: user });
       } catch {
         localStorage.removeItem('auth_user');
@@ -100,10 +131,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           username: payload.username || username,
           level: roleToLevel(payload.roles || payload.authorities || payload.role || []),
           name: payload.name || payload.nome || username,
+          roles: montarRoles(payload),
         };
       } catch {
         // Fallback if token decode fails
-        userInfo = { id: username, username, level: 'user', name: username };
+        userInfo = { id: username, username, level: 'user', name: username, roles: ['VISUALIZADOR'] };
       }
 
       localStorage.setItem('auth_user', JSON.stringify(userInfo));
@@ -129,8 +161,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return levels[state.user.level] >= levels[requiredLevel];
   };
 
+  const hasAnyRole = (...roles: string[]): boolean => {
+    if (!state.user) return false;
+    const atuais = new Set(state.user.roles.map(normalizarRole));
+    return roles.some((role) => atuais.has(normalizarRole(role)));
+  };
+
   return (
-    <AuthContext.Provider value={{ ...state, login, logout, hasPermission }}>
+    <AuthContext.Provider value={{ ...state, login, logout, hasPermission, hasAnyRole }}>
       {children}
     </AuthContext.Provider>
   );

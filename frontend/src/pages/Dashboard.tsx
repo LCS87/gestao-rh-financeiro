@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useSalesData, useResumoVendas, useHistoricoGlobal } from '../hooks/useApi';
+import {
+  useSalesData,
+  useResumoVendas,
+  useHistoricoGlobal,
+  useDashboardIndicators,
+} from '../hooks/useApi';
+import { useOperacaoResumo } from '../hooks/useOperacao';
+import { fmtBRL, fmtPct } from '../lib/format';
 import {
   Zap,
   Building2,
@@ -10,7 +17,6 @@ import {
   Users,
   DollarSign,
   BarChart3,
-  CalendarDays,
   Target,
   LineChart,
   Briefcase,
@@ -40,20 +46,21 @@ export default function DashboardPage() {
   const { data: vendasResumo } = useResumoVendas();
   const { data: vendasRanking } = useSalesData();
   const { data: historicoGlobalArray } = useHistoricoGlobal(30);
+  const { data: indicadores } = useDashboardIndicators();
+  const { data: operacao } = useOperacaoResumo(user?.level !== 'user');
   const [showDesempenhoModal, setShowDesempenhoModal] = useState(false);
   const [showMetasModal, setShowMetasModal] = useState(false);
 
-  const recentActivities = [
-    {
-      id: 1,
-      text: 'Novo funcionário cadastrado: João Silva',
-      time: '10 min atrás',
-      type: 'success',
-    },
-    { id: 2, text: 'Venda registrada: R$ 5.000', time: '25 min atrás', type: 'info' },
-    { id: 3, text: 'Meta mensal atingida - Comercial', time: '1h atrás', type: 'success' },
-    { id: 4, text: 'Férias aprovadas: Maria Santos', time: '2h atrás', type: 'warning' },
-  ];
+  const meuDesempenho = (vendasRanking || []).find((v) => v.id === user?.id);
+  const progressoMeta =
+    meuDesempenho && meuDesempenho.metaDiaria > 0
+      ? Math.min(100, Math.round((meuDesempenho.vendasDiarias / meuDesempenho.metaDiaria) * 100))
+      : 0;
+
+  const totalEquipeHoje = (vendasRanking || []).reduce((total, v) => total + v.vendasDiarias, 0);
+  const metaEquipeHoje = (vendasRanking || []).reduce((total, v) => total + v.metaDiaria, 0);
+  const progressoEquipe =
+    metaEquipeHoje > 0 ? Math.min(100, Math.round((totalEquipeHoje / metaEquipeHoje) * 100)) : 0;
 
   const topSellers = (vendasRanking || []).slice(0, 3).map(seller => ({
     name: seller.nome,
@@ -61,21 +68,13 @@ export default function DashboardPage() {
     trend: seller.vendasDiarias >= seller.metaDiaria ? '✅ Batida' : '⏳ Atrás'
   }));
 
-  const deptStatus = [
-    { name: 'Comercial', active: 12, total: 15, color: 'from-blue-500 to-cyan-500' },
-    { name: 'RH e Financeiro', active: 8, total: 8, color: 'from-purple-500 to-pink-500' },
-    { name: 'Renovação', active: 6, total: 10, color: 'from-orange-500 to-red-500' },
-    { name: 'BKO', active: 5, total: 6, color: 'from-green-500 to-emerald-500' },
-    { name: 'TI', active: 4, total: 4, color: 'from-indigo-500 to-violet-500' },
-  ];
-
   // Stat cards config with static classes for Tailwind 4 compatibility
   const adminStatCards = [
     {
       icon: <Users className="w-6 h-6 text-white" />,
-      value: '247',
+      value: indicadores?.headcount != null ? String(indicadores.headcount) : '—',
       label: 'Funcionários Ativos',
-      trend: '+5%',
+      trend: indicadores?.emFerias ? `${indicadores.emFerias} em férias` : 'Base real',
       trendColor: 'text-green-400',
       gradient: 'from-blue-500 to-blue-600',
       hoverBorder: 'hover:border-blue-500/50',
@@ -84,7 +83,7 @@ export default function DashboardPage() {
     },
     {
       icon: <DollarSign className="w-6 h-6 text-white" />,
-      value: `R$ ${(vendasResumo?.totalMensal || 0).toLocaleString()}`,
+      value: fmtBRL(Number(vendasResumo?.totalMensal || 0)),
       label: 'Vendas do Mês',
       trend: '(Base Real)',
       trendColor: 'text-green-400',
@@ -94,33 +93,34 @@ export default function DashboardPage() {
       hoverBg: 'hover:bg-green-500/5',
     },
     {
+      icon: <TrendingUp className="w-6 h-6 text-white" />,
+      value: fmtBRL(operacao?.receitaContratadaMes),
+      label: 'Receita Contratada',
+      trend: `${operacao?.contratosAtivos ?? 0} contrato(s) ativo(s)`,
+      trendColor: 'text-emerald-400',
+      gradient: 'from-emerald-500 to-emerald-600',
+      hoverBorder: 'hover:border-emerald-500/50',
+      hoverShadow: 'hover:shadow-emerald-500/10',
+      hoverBg: 'hover:bg-emerald-500/5',
+    },
+    {
       icon: <BarChart3 className="w-6 h-6 text-white" />,
-      value: '2.3%',
-      label: 'Taxa de Turnover',
-      trend: '-0.5%',
-      trendColor: 'text-green-400',
+      value: fmtBRL(operacao?.margemEstimada),
+      label: 'Margem Estimada',
+      trend: fmtPct(operacao?.margemPercentual),
+      trendColor:
+        (operacao?.margemEstimada ?? 0) >= 0 ? 'text-green-400' : 'text-red-400',
       gradient: 'from-orange-500 to-orange-600',
       hoverBorder: 'hover:border-orange-500/50',
       hoverShadow: 'hover:shadow-orange-500/10',
       hoverBg: 'hover:bg-orange-500/5',
-    },
-    {
-      icon: <CalendarDays className="w-6 h-6 text-white" />,
-      value: '4.1%',
-      label: 'Absenteísmo',
-      trend: '+2%',
-      trendColor: 'text-red-400',
-      gradient: 'from-red-500 to-red-600',
-      hoverBorder: 'hover:border-red-500/50',
-      hoverShadow: 'hover:shadow-red-500/10',
-      hoverBg: 'hover:bg-red-500/5',
     },
   ];
 
   const userStatCards = [
     {
       icon: <DollarSign className="w-6 h-6 text-white" />,
-      value: `R$ ${((vendasRanking || []).find(v => v.id === user?.id)?.vendasMensais || 0).toLocaleString()}`,
+      value: fmtBRL(meuDesempenho?.vendasMensais),
       label: 'Minhas Vendas',
       trend: '(Mês Atual)',
       trendColor: 'text-green-400',
@@ -131,7 +131,7 @@ export default function DashboardPage() {
     },
     {
       icon: <Target className="w-6 h-6 text-white" />,
-      value: `R$ ${((vendasRanking || []).find(v => v.id === user?.id)?.metaDiaria || 1400).toLocaleString()}`,
+      value: fmtBRL(meuDesempenho?.metaDiaria),
       label: 'Meta Diária',
       trend: '',
       trendColor: 'text-blue-400',
@@ -139,14 +139,14 @@ export default function DashboardPage() {
       hoverBorder: 'hover:border-blue-500/50',
       hoverShadow: 'hover:shadow-blue-500/10',
       hoverBg: 'hover:bg-blue-500/5',
-      progress: 85,
+      progress: progressoMeta,
     },
     {
       icon: <LineChart className="w-6 h-6 text-white" />,
-      value: '24',
-      label: 'Vendas Realizadas',
-      trend: '3º lugar',
-      trendColor: 'text-purple-400',
+      value: fmtBRL(meuDesempenho?.vendasDiarias),
+      label: 'Vendas Hoje',
+      trend: 'Base real',
+      trendColor: 'text-cyan-400',
       gradient: 'from-purple-500 to-purple-600',
       hoverBorder: 'hover:border-purple-500/50',
       hoverShadow: 'hover:shadow-purple-500/10',
@@ -154,10 +154,10 @@ export default function DashboardPage() {
     },
     {
       icon: <Award className="w-6 h-6 text-white" />,
-      value: '92%',
-      label: 'Conversão',
-      trend: '',
-      trendColor: '',
+      value: `${progressoMeta}%`,
+      label: 'Progresso da Meta',
+      trend: progressoMeta >= 100 ? 'Meta batida' : 'Abaixo da meta',
+      trendColor: progressoMeta >= 100 ? 'text-green-400' : 'text-amber-400',
       gradient: 'from-orange-500 to-orange-600',
       hoverBorder: 'hover:border-orange-500/50',
       hoverShadow: 'hover:shadow-orange-500/10',
@@ -318,43 +318,46 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Status dos Departamentos */}
-          {(user?.level === 'ti' || user?.level === 'admin' || user?.level === 'supervisor') && (
+          {/* Painel de Operação — dados reais de campanhas/equipes */}
+          {user?.level !== 'user' && (
             <div className="rounded-2xl bg-slate-800 border border-slate-700 p-6 shadow-xl">
-              <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-purple-400" />
-                Status dos Departamentos
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                {deptStatus.map((dept) => (
-                  <button
-                    key={dept.name}
-                    onClick={() => navigate('/departamentos')}
-                    className="group relative overflow-hidden rounded-xl bg-slate-700/20 border border-slate-600/50 p-4 text-left hover:border-blue-500/50 transition-all duration-300"
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                  <Activity className="w-5 h-5 text-cyan-400" />
+                  Operação
+                </h2>
+                <button
+                  onClick={() => navigate('/operacao/produtividade')}
+                  className="text-xs px-3 py-1.5 rounded-lg bg-slate-700/50 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
+                >
+                  Ver produtividade
+                </button>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {[
+                  { label: 'Campanhas ativas', value: operacao?.campanhasAtivas ?? 0 },
+                  { label: 'Equipes alocadas', value: operacao?.equipesAlocadas ?? 0 },
+                  { label: 'Headcount alocado', value: operacao?.headcountAlocado ?? 0 },
+                  { label: 'Campanhas sem meta', value: operacao?.campanhasSemMeta ?? 0 },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="rounded-xl bg-slate-700/20 border border-slate-600/50 p-4"
                   >
-                    <div className="flex justify-between items-start mb-3">
-                      <span className="text-sm font-bold text-slate-200">{dept.name}</span>
-                      <span className="text-xs font-black text-blue-400">
-                        {Math.round((dept.active / dept.total) * 100)}%
-                      </span>
+                    <div className="text-2xl font-black text-white">
+                      {item.value.toLocaleString('pt-BR')}
                     </div>
-                    <div className="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden mb-2">
-                      <div
-                        className={`h-full bg-gradient-to-r ${dept.color} transition-all duration-300`}
-                        style={{ width: `${(dept.active / dept.total) * 100}%` }}
-                      />
+                    <div className="text-[10px] text-slate-500 uppercase font-bold tracking-wider mt-1">
+                      {item.label}
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Membros: {dept.active}/{dept.total}</span>
-                      <Activity className="w-3 h-3 text-slate-600 group-hover:text-blue-400 transition-colors" />
-                    </div>
-                  </button>
+                  </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Gráfico de Desempenho (Últimos 30 Dias) - ABAIXO dos Departamentos */}
+          {/* Gráfico de Desempenho (Últimos 30 Dias) */}
+          {user?.level !== 'user' && (
           <div className="rounded-2xl bg-slate-800 border border-slate-700 p-6 shadow-xl">
             <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
               <BarChart3 className="w-5 h-5 text-blue-400" />
@@ -407,6 +410,7 @@ export default function DashboardPage() {
               </ResponsiveContainer>
             </div>
           </div>
+          )}
         </div>
 
         {/* Right Column (1/3) */}
@@ -448,62 +452,60 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Atividades Recentes - Apenas Admin e TI */}
-          {(user?.level === 'ti' || user?.level === 'admin') && (
+          {/* Resumo financeiro da operação */}
+          {user?.level !== 'user' && (
             <div className="rounded-2xl bg-slate-800 border border-slate-700 p-6 shadow-xl">
               <h2 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-                <Activity className="w-5 h-5 text-blue-400" />
-                Atividades Recentes
+                <DollarSign className="w-5 h-5 text-emerald-400" />
+                Resumo da Operação
               </h2>
-              <div className="space-y-6 relative">
-                <div className="absolute left-1.5 top-2 bottom-2 w-px bg-slate-700" />
-                {recentActivities.map((activity) => (
-                  <div key={activity.id} className="relative pl-7">
-                    <div
-                      className={`absolute left-0 top-1.5 w-3 h-3 rounded-full border-2 border-slate-800 z-10 ${
-                        activity.type === 'success'
-                          ? 'bg-green-400 ring-4 ring-green-400/10'
-                          : activity.type === 'warning'
-                            ? 'bg-yellow-400 ring-4 ring-yellow-400/10'
-                            : 'bg-blue-400 ring-4 ring-blue-400/10'
-                      }`}
-                    />
-                    <div>
-                      <p className="text-sm text-slate-200 font-medium leading-relaxed">{activity.text}</p>
-                      <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">{activity.time}</p>
-                    </div>
+              <div className="space-y-4">
+                {[
+                  {
+                    label: 'Receita contratada / mês',
+                    value: fmtBRL(operacao?.receitaContratadaMes),
+                    color: 'text-white',
+                  },
+                  {
+                    label: 'Receita operacional ativa',
+                    value: fmtBRL(operacao?.receitaOperacionalMes),
+                    color: 'text-emerald-300',
+                  },
+                  {
+                    label: 'Custo estimado / mês',
+                    value: fmtBRL(operacao?.custoEstimadoMes),
+                    color: 'text-slate-300',
+                  },
+                  {
+                    label: 'Vendas do mês',
+                    value: fmtBRL(operacao?.vendasMes),
+                    color: 'text-cyan-400',
+                  },
+                  {
+                    label: 'Margem estimada',
+                    value: fmtBRL(operacao?.margemEstimada),
+                    color:
+                      (operacao?.margemEstimada ?? 0) >= 0 ? 'text-green-400' : 'text-red-400',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-3 last:border-0 last:pb-0"
+                  >
+                    <span className="text-sm text-slate-400">{item.label}</span>
+                    <span className={`text-sm font-bold ${item.color}`}>{item.value}</span>
                   </div>
                 ))}
               </div>
+              <button
+                onClick={() => navigate('/operacao/produtividade')}
+                className="mt-5 w-full px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm font-medium hover:bg-emerald-500/25 transition-colors"
+              >
+                Abrir indicadores por campanha
+              </button>
             </div>
           )}
 
-          {/* Weekly Summary mini graph */}
-          <div className="rounded-2xl bg-slate-800 border border-slate-700 p-6 shadow-xl">
-            <h2 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
-              <Target className="w-5 h-5 text-cyan-400" />
-              Resumo Semanal
-            </h2>
-            <div className="flex items-end gap-2 h-32">
-              {['S', 'T', 'Q', 'Q', 'S', 'S'].map((day, i) => {
-                const heights = [40, 65, 45, 80, 55, 30];
-                return (
-                  <div key={i} className="flex-1 flex flex-col items-center gap-2">
-                    <div
-                      className="w-full bg-slate-700 rounded-t-lg relative overflow-hidden group cursor-pointer"
-                      style={{ height: '100%' }}
-                    >
-                      <div
-                        className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-blue-600 to-blue-400 rounded-t-lg transition-all duration-1000 group-hover:from-blue-400 group-hover:to-blue-300"
-                        style={{ height: `${heights[i]}%` }}
-                      />
-                    </div>
-                    <span className="text-[10px] font-black text-slate-500">{day}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
         </div>
       </div>
 
@@ -560,18 +562,25 @@ export default function DashboardPage() {
             <div className="space-y-6">
               <div className="p-4 bg-slate-700/50 rounded-xl border border-slate-600/50 text-center">
                 <div className="text-sm text-slate-400 mb-1">Vendas da Equipe (Hoje)</div>
-                <div className="text-4xl font-black text-white">R$ 116.200</div>
+                <div className="text-4xl font-black text-white">{fmtBRL(totalEquipeHoje)}</div>
               </div>
               <div>
                 <div className="flex justify-between text-sm mb-2">
-                  <span className="text-slate-300">Progresso da Meta Diária (R$ 150k)</span>
-                  <span className="text-blue-400 font-bold">77%</span>
+                  <span className="text-slate-300">
+                    Progresso da Meta Diária ({fmtBRL(metaEquipeHoje)})
+                  </span>
+                  <span className="text-blue-400 font-bold">{progressoEquipe}%</span>
                 </div>
                 <div className="h-3 w-full bg-slate-700 rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 w-[77%] rounded-full" />
+                  <div
+                    className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full transition-all"
+                    style={{ width: `${progressoEquipe}%` }}
+                  />
                 </div>
                 <div className="text-right text-xs text-slate-500 mt-2">
-                  Faltam R$ 33.800 para atingir a meta
+                  {metaEquipeHoje > totalEquipeHoje
+                    ? `Faltam ${fmtBRL(metaEquipeHoje - totalEquipeHoje)} para atingir a meta`
+                    : 'Meta diária atingida'}
                 </div>
               </div>
             </div>

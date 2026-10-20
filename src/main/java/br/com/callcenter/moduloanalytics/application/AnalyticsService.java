@@ -260,7 +260,7 @@ public class AnalyticsService {
                 .toList();
 
         // Calcular totais
-        long totalFuncionarios = funcionarioRepository.countAll();
+        long totalFuncionarios = funcionarioRepository.count();
         int funcionariosAtivos = (int) funcionarioRepository.countByStatus(Funcionario.StatusFuncionario.ATIVO);
         int funcionariosInativos = (int) (totalFuncionarios - funcionariosAtivos);
 

@@ -36,6 +36,22 @@ public class GlobalExceptionHandler {
         System.out.println("❌ Erro de Negócio: " + ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
     }
+
+    @ExceptionHandler(br.com.callcenter.core.exception.ResourceNotFoundException.class)
+    public ResponseEntity<String> handleResourceNotFoundException(
+            br.com.callcenter.core.exception.ResourceNotFoundException ex
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    }
+
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<String> handleDataIntegrityViolation(
+            org.springframework.dao.DataIntegrityViolationException ex
+    ) {
+        System.out.println("❌ Violação de integridade: " + ex.getMostSpecificCause().getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body("Não foi possível concluir a operação: existem registros vinculados ou dados duplicados.");
+    }
     
     @ExceptionHandler(Exception.class)
     public ResponseEntity<String> handleGenericException(Exception ex) {

@@ -26,6 +26,10 @@ public class Venda {
     @JoinColumn(name = "funcionario_id", nullable = false)
     private Funcionario vendedor;
 
+    /** Campanha opcional: vendas legadas permanecem sem vínculo. */
+    @Column(name = "campanha_id")
+    private UUID campanhaId;
+
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal valor;
 

@@ -38,7 +38,6 @@ public class MetaFuncionario {
     @Column(name = "percentual_conclusao", precision = 5, scale = 2)
     private BigDecimal percentualConclusao = BigDecimal.ZERO;
 
-    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     private String status = "ATIVA";
 

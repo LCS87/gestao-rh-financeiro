@@ -37,7 +37,7 @@ public interface PlanoDesenvolvimentoIndividualRepository extends JpaRepository<
     List<PlanoDesenvolvimentoIndividual> findPlanosAtrasados(@Param("data") LocalDate data);
 
     @Query("SELECT p FROM PlanoDesenvolvimentoIndividual p " +
-           "WHERE p.avaliacao.funcionario.departamento.id = :departamentoId " +
+           "WHERE p.avaliacao.funcionario.departamentoId = :departamentoId " +
            "AND p.status IN :statusList")
     Page<PlanoDesenvolvimentoIndividual> findByDepartamentoEStatus(
             @Param("departamentoId") UUID departamentoId,
@@ -53,24 +53,24 @@ public interface PlanoDesenvolvimentoIndividualRepository extends JpaRepository<
             @Param("dataFim") LocalDate dataFim);
 
     @Query("SELECT COUNT(p) FROM PlanoDesenvolvimentoIndividual p " +
-           "WHERE p.avaliacao.funcionario.departamento.id = :departamentoId")
+           "WHERE p.avaliacao.funcionario.departamentoId = :departamentoId")
     Long countByDepartamento(@Param("departamentoId") UUID departamentoId);
 
     @Query("SELECT COUNT(p) FROM PlanoDesenvolvimentoIndividual p " +
-           "WHERE p.avaliacao.funcionario.departamento.id = :departamentoId " +
+           "WHERE p.avaliacao.funcionario.departamentoId = :departamentoId " +
            "AND p.status = :status")
     Long countByDepartamentoEStatus(
             @Param("departamentoId") UUID departamentoId,
             @Param("status") StatusPDI status);
 
     @Query("SELECT AVG(p.percentualConclusao) FROM PlanoDesenvolvimentoIndividual p " +
-           "WHERE p.avaliacao.funcionario.departamento.id = :departamentoId " +
+           "WHERE p.avaliacao.funcionario.departamentoId = :departamentoId " +
            "AND p.status IN ('APROVADO', 'EM_ANDAMENTO')")
     Double calcularMediaConclusaoPorDepartamento(@Param("departamentoId") UUID departamentoId);
 
-    @Query("SELECT p.avaliacao.funcionario.departamento.nome, AVG(p.percentualConclusao) " +
-           "FROM PlanoDesenvolvimentoIndividual p " +
+    @Query("SELECT d.nome, AVG(p.percentualConclusao) " +
+           "FROM PlanoDesenvolvimentoIndividual p JOIN Departamento d ON d.id = p.avaliacao.funcionario.departamentoId " +
            "WHERE p.status IN ('APROVADO', 'EM_ANDAMENTO') " +
-           "GROUP BY p.avaliacao.funcionario.departamento.nome")
+           "GROUP BY d.nome")
     List<Object[]> calcularMediaConclusaoPorDepartamentoTodos();
 }

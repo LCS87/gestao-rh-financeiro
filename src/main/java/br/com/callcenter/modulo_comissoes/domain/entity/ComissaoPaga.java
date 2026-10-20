@@ -38,7 +38,6 @@ public class ComissaoPaga {
     @Column(name = "data_pagamento", nullable = false)
     private LocalDateTime dataPagamento;
 
-    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     private String status = "PAGO";
 

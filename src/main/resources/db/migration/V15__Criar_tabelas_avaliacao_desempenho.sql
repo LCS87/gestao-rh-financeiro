@@ -22,12 +22,7 @@ CREATE TABLE ciclos_avaliacao (
     formulario_avaliacao_gestor_id UUID,
     ativo BOOLEAN NOT NULL DEFAULT true,
     data_criacao TIMESTAMP NOT NULL DEFAULT NOW(),
-    data_atualizacao TIMESTAMP,
-    
-    CONSTRAINT fk_formulario_autoavaliacao FOREIGN KEY (formulario_autoavaliacao_id) 
-        REFERENCES formularios_avaliacao(id) ON DELETE SET NULL,
-    CONSTRAINT fk_formulario_avaliacao_gestor FOREIGN KEY (formulario_avaliacao_gestor_id) 
-        REFERENCES formularios_avaliacao(id) ON DELETE SET NULL
+    data_atualizacao TIMESTAMP
 );
 
 -- Tabela de formulários de avaliação
@@ -45,6 +40,13 @@ CREATE TABLE formularios_avaliacao (
     CONSTRAINT fk_formulario_base FOREIGN KEY (formulario_base_id) 
         REFERENCES formularios_avaliacao(id) ON DELETE SET NULL
 );
+
+-- FKs de ciclos -> formulários (adicionadas depois da criação de formularios_avaliacao)
+ALTER TABLE ciclos_avaliacao
+    ADD CONSTRAINT fk_formulario_autoavaliacao FOREIGN KEY (formulario_autoavaliacao_id)
+        REFERENCES formularios_avaliacao(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_formulario_avaliacao_gestor FOREIGN KEY (formulario_avaliacao_gestor_id)
+        REFERENCES formularios_avaliacao(id) ON DELETE SET NULL;
 
 -- Tabela de questões de avaliação
 CREATE TABLE questoes_avaliacao (

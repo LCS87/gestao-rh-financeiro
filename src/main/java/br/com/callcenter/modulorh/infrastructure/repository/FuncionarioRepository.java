@@ -22,6 +22,4 @@ public interface FuncionarioRepository extends JpaRepository<Funcionario, UUID> 
     long countByDataAdmissao(LocalDate dataAdmissao);
 
     long countByStatus(Funcionario.StatusFuncionario status);
-
-    long countAll();
 }

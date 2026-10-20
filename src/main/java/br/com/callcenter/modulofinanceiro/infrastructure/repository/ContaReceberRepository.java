@@ -35,8 +35,8 @@ public interface ContaReceberRepository extends JpaRepository<ContaReceber, UUID
 
     List<ContaReceber> findByClienteContainingIgnoreCase(String cliente);
 
-    List<ContaReceber> findByVencimento(LocalDate dataVencimento);
+    List<ContaReceber> findByDataVencimento(LocalDate dataVencimento);
 
-    @Query("SELECT c FROM ContaReceber c WHERE SUBSTRING(c.dataVencimento, 1, 7) = :periodo")
-    List<ContaReceber> findByPeriodo(String periodo);
+    @Query(value = "SELECT * FROM contas_receber c WHERE to_char(c.data_vencimento, 'YYYY-MM') = :periodo ORDER BY c.data_vencimento", nativeQuery = true)
+    List<ContaReceber> findByPeriodo(@Param("periodo") String periodo);
 }

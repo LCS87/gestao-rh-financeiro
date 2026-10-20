@@ -1,6 +1,8 @@
 package br.com.callcenter.modulorh.application;
 
+import br.com.callcenter.core.application.CampanhaValidator;
 import br.com.callcenter.core.application.ParametroSistemaService;
+import br.com.callcenter.core.exception.BusinessException;
 import br.com.callcenter.modulorh.api.dto.HistoricoVendasDto;
 import br.com.callcenter.modulorh.api.dto.RankingVendedorDto;
 import br.com.callcenter.modulorh.api.dto.ResumoVendasDto;
@@ -34,14 +36,28 @@ public class VendaService {
     private final FuncionarioRepository funcionarioRepository;
     private final DepartamentoRepository departamentoRepository;
     private final ParametroSistemaService parametroService;
+    private final CampanhaValidator campanhaValidator;
 
     @Transactional
     public VendaDto registrarVenda(UUID funcionarioId, BigDecimal valor) {
+        return registrarVenda(funcionarioId, valor, null);
+    }
+
+    @Transactional
+    public VendaDto registrarVenda(UUID funcionarioId, BigDecimal valor, UUID campanhaId) {
         Funcionario funcionario = funcionarioRepository.findById(funcionarioId)
-                .orElseThrow(() -> new RuntimeException("Vendedor não encontrado"));
+                .orElseThrow(() -> new BusinessException("Vendedor não encontrado"));
+
+        if (campanhaId != null && !campanhaValidator.existe(campanhaId)) {
+            throw new BusinessException("Campanha informada não existe.");
+        }
+        if (campanhaId != null && !campanhaValidator.estaAtiva(campanhaId)) {
+            throw new BusinessException("Somente campanhas ativas podem receber novas vendas.");
+        }
 
         Venda venda = Venda.builder()
                 .vendedor(funcionario)
+                .campanhaId(campanhaId)
                 .valor(valor)
                 .dataVenda(LocalDateTime.now())
                 .build();
@@ -178,6 +194,7 @@ public class VendaService {
                 .id(venda.getId())
                 .vendedorId(venda.getVendedor().getId())
                 .vendedorNome(venda.getVendedor().getNome())
+                .campanhaId(venda.getCampanhaId())
                 .valor(venda.getValor())
                 .dataVenda(venda.getDataVenda())
                 .build();

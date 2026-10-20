@@ -164,7 +164,7 @@ public class RelatoriosService {
         String periodo = YearMonth.from(data).toString();
 
         // Entradas (Contas a Receber pagas)
-        List<ContaReceber> contasReceber = contaReceberRepository.findByVencimento(data);
+        List<ContaReceber> contasReceber = contaReceberRepository.findByDataVencimento(data);
         for (ContaReceber conta : contasReceber) {
             if (conta.getStatus() != null && conta.getStatus().name().equals("PAGO")) {
                 FluxoCaixa fluxoEntrada = FluxoCaixa.builder()
@@ -181,7 +181,7 @@ public class RelatoriosService {
         }
 
         // Saídas (Contas a Pagar pagas)
-        List<ContaPagar> contasPagar = contaPagarRepository.findByVencimento(data);
+        List<ContaPagar> contasPagar = contaPagarRepository.findByDataVencimento(data);
         for (ContaPagar conta : contasPagar) {
             if (conta.getStatus() != null && conta.getStatus().name().equals("PAGO")) {
                 FluxoCaixa fluxoSaida = FluxoCaixa.builder()

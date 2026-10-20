@@ -20,7 +20,7 @@ public class DashboardController {
     }
 
     @GetMapping("/indicadores")
-    @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR','FINANCEIRO','TI')")
     public ResponseEntity<Map<String, Object>> indicadores() {
         return ResponseEntity.ok(dashboardService.obterIndicadores());
     }

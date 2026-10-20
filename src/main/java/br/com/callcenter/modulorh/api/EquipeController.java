@@ -23,13 +23,13 @@ public class EquipeController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR','FINANCEIRO','TI')")
     public ResponseEntity<List<Equipe>> listar() {
         return ResponseEntity.ok(equipeService.listarTodos());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR','FINANCEIRO','TI')")
     public ResponseEntity<Equipe> buscarPorId(@PathVariable UUID id) {
         return ResponseEntity.ok(equipeService.buscarPorId(id));
     }
@@ -49,7 +49,7 @@ public class EquipeController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('TI')")
+    @PreAuthorize("hasAnyRole('ADMIN','TI')")
     public ResponseEntity<Void> deletar(@PathVariable UUID id) {
         equipeService.deletar(id);
         return ResponseEntity.noContent().build();

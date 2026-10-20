@@ -42,11 +42,11 @@ public class FluxoCaixa {
     private String descricao;
 
     // Valor
-    @Column(nullable = false, precision = 19, scale = 2)
+    @Column(nullable = false)
     private Double valor;
 
     // Saldo acumulado (opcional)
-    @Column(name = "saldo_acumulado", precision = 19, scale = 2)
+    @Column(name = "saldo_acumulado")
     private Double saldoAcumulado;
 
     // Conta bancária (opcional)

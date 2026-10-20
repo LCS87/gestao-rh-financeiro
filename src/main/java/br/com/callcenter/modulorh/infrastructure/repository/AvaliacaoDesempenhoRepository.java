@@ -79,9 +79,9 @@ public interface AvaliacaoDesempenhoRepository extends JpaRepository<AvaliacaoDe
                      "AND a.notaFinal IS NOT NULL")
        Double calcularMediaNotasCiclo(@Param("cicloId") UUID cicloId);
 
-       @Query("SELECT a.funcionario.departamento.nome, AVG(a.notaFinal) " +
-                     "FROM AvaliacaoDesempenho a " +
+       @Query("SELECT d.nome, AVG(a.notaFinal) " +
+                     "FROM AvaliacaoDesempenho a JOIN Departamento d ON d.id = a.funcionario.departamentoId " +
                      "WHERE a.ciclo.id = :cicloId AND a.notaFinal IS NOT NULL " +
-                     "GROUP BY a.funcionario.departamento.nome")
+                     "GROUP BY d.nome")
        List<Object[]> calcularMediaNotasPorDepartamento(@Param("cicloId") UUID cicloId);
 }

@@ -219,7 +219,7 @@ public class ComissaoService {
 
         // Criar registro de comissão paga
         String mesReferencia = LocalDate.now().toString().substring(0, 7);
-        ComissaoPaga comissaoPaga = new ComissaoPaga(vendaComissao, mesReferencia, LocalDateTime.now());
+        ComissaoPaga comissaoPaga = new ComissaoPaga(vendaComissao, mesReferencia, LocalDate.now());
         comissaoPagaRepository.save(comissaoPaga);
 
         log.info("Comissão paga com sucesso: {}", vendaComissaoId);
@@ -259,7 +259,7 @@ public class ComissaoService {
                 .orElseThrow(() -> new IllegalArgumentException("Meta não encontrada"));
 
         meta.setStatus(br.com.callcenter.modulo_comissoes.domain.entity.StatusMeta.CONCLUIDA);
-        meta.setDataConclusao(LocalDateTime.now());
+        meta.setDataConclusao(LocalDate.now());
         return metaRepository.save(meta);
     }
 

@@ -18,22 +18,25 @@ final class PostgresIntegrationTest {
                     .withUsername("test")
                     .withPassword("test");
 
-    static {
-        POSTGRES.start();
-    }
-
     private PostgresIntegrationTest() {
     }
 
     static class Initializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
         @Override
         public void initialize(ConfigurableApplicationContext context) {
+            if (!POSTGRES.isRunning()) {
+                POSTGRES.start();
+            }
             TestPropertyValues.of(
                     "spring.datasource.url=" + POSTGRES.getJdbcUrl(),
                     "spring.datasource.username=" + POSTGRES.getUsername(),
                     "spring.datasource.password=" + POSTGRES.getPassword(),
                     "spring.flyway.enabled=true",
-                    "spring.jpa.hibernate.ddl-auto=validate"
+                    "spring.jpa.hibernate.ddl-auto=validate",
+                    "spring.cache.type=none",
+                    "spring.autoconfigure.exclude="
+                            + "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration,"
+                            + "org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration"
             ).applyTo(context.getEnvironment());
         }
     }

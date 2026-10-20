@@ -122,3 +122,13 @@ app:
     default-password: ${SEED_DEFAULT_PASSWORD:#{null}}
     rh-password: ${SEED_RH_PASSWORD:#{null}}
     financeiro-password: ${SEED_FINANCEIRO_PASSWORD:#{null}}
+
+operacao:
+  custo:
+    # Composicao gerencial do custo mensal por funcionario alocado.
+    # Ajuste conforme a realidade fiscal/contabil da empresa.
+    encargos-percentual: ${OPERACAO_CUSTO_ENCARGOS_PERCENTUAL:25.80}
+    fgts-percentual: ${OPERACAO_CUSTO_FGTS_PERCENTUAL:8.00}
+    decimo-terceiro-percentual: ${OPERACAO_CUSTO_DECIMO_TERCEIRO_PERCENTUAL:8.33}
+    ferias-percentual: ${OPERACAO_CUSTO_FERIAS_PERCENTUAL:11.11}
+    incluir-beneficios: ${OPERACAO_CUSTO_INCLUIR_BENEFICIOS:true}

@@ -46,8 +46,9 @@ import java.util.stream.Collectors;
 public class OperacaoDashboardService {
 
     private static final String OBSERVACAO_CUSTO =
-            "Custo estimado pela soma do salário base dos funcionários ativos alocados; "
-                    + "não inclui encargos, benefícios ou provisões.";
+            "Custo estimado = salário base + encargos, FGTS, provisões de 13º/férias e "
+                    + "benefícios com valor empresa, conforme alíquotas de operacao.custo. "
+                    + "Não substitui a folha contábil.";
 
     private final ClienteRepository clienteRepository;
     private final ContratoRepository contratoRepository;
@@ -55,6 +56,7 @@ public class OperacaoDashboardService {
     private final EquipeCampanhaRepository equipeCampanhaRepository;
     private final FuncionarioRepository funcionarioRepository;
     private final VendaRepository vendaRepository;
+    private final CustoFuncionarioService custoFuncionarioService;
 
     public OperacaoResumoResponse resumo() {
         List<Contrato> contratos = contratoRepository.findAll();
@@ -91,7 +93,7 @@ public class OperacaoDashboardService {
                 ))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal custoEstimado = somarSalarios(headcount);
+        BigDecimal custoEstimado = custoFuncionarioService.calcularCustoMensal(headcount, hoje);
         BigDecimal margem = receitaOperacional.subtract(custoEstimado);
 
         LocalDateTime inicioMes = LocalDate.now().withDayOfMonth(1).atStartOfDay();
@@ -144,6 +146,7 @@ public class OperacaoDashboardService {
         Map<UUID, List<Funcionario>> funcionariosPorEquipe = funcionariosAtivos.stream()
                 .collect(Collectors.groupingBy(Funcionario::getEquipeId));
 
+        LocalDate hoje = LocalDate.now();
         LocalDateTime inicioMes = LocalDate.now().withDayOfMonth(1).atStartOfDay();
         LocalDateTime fimMes = LocalDate.now().atTime(LocalTime.MAX);
         Map<UUID, BigDecimal> vendasMes = totaisPorCampanha(
@@ -169,7 +172,7 @@ public class OperacaoDashboardService {
                     .distinct()
                     .toList();
 
-            BigDecimal custo = somarSalarios(headcount);
+            BigDecimal custo = custoFuncionarioService.calcularCustoMensal(headcount, hoje);
             BigDecimal margem = receitaRateada.subtract(custo);
             BigDecimal vendasDoMes = vendasMes.getOrDefault(campanha.getId(), BigDecimal.ZERO);
             BigDecimal totalVendido = vendasTotais.getOrDefault(campanha.getId(), BigDecimal.ZERO);
@@ -237,14 +240,6 @@ public class OperacaoDashboardService {
                 2,
                 RoundingMode.HALF_UP
         );
-    }
-
-    private BigDecimal somarSalarios(List<Funcionario> funcionarios) {
-        return funcionarios.stream()
-                .map(Funcionario::getSalarioBase)
-                .filter(salario -> salario != null)
-                .map(BigDecimal::valueOf)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private Map<UUID, BigDecimal> totaisPorCampanha(List<Object[]> resultados) {

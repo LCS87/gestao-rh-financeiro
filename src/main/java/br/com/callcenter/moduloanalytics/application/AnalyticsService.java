@@ -1,5 +1,6 @@
 package br.com.callcenter.moduloanalytics.application;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -158,13 +159,13 @@ public class AnalyticsService {
                         departamento != null ? departamento.getId() : null)
                 .ifPresentOrElse(
                         existing -> {
-                            existing.setValor(valor);
+                            existing.setValor(BigDecimal.valueOf(valor));
                             analyticsIndicatorRepository.save(existing);
                         },
                         () -> {
                             AnalyticsIndicator indicator = AnalyticsIndicator.builder()
                                     .indicador(indicador)
-                                    .valor(valor)
+                                    .valor(BigDecimal.valueOf(valor))
                                     .periodo(periodo)
                                     .departamento(departamento)
                                     .build();
@@ -285,10 +286,10 @@ public class AnalyticsService {
                 .findFirst()
                 .orElse(null);
 
-        dto.setRotatividade(lastRotatividade != null ? lastRotatividade.getValor() : 0.0);
-        dto.setAbsenteismo(lastAbsenteismo != null ? lastAbsenteismo.getValor() : 0.0);
-        dto.setCustoPorFuncionario(lastCusto != null ? lastCusto.getValor() : 0.0);
-        dto.setTaxaFerias(lastFerias != null ? lastFerias.getValor() : 0.0);
+        dto.setRotatividade(lastRotatividade != null ? lastRotatividade.getValor().doubleValue() : 0.0);
+        dto.setAbsenteismo(lastAbsenteismo != null ? lastAbsenteismo.getValor().doubleValue() : 0.0);
+        dto.setCustoPorFuncionario(lastCusto != null ? lastCusto.getValor().doubleValue() : 0.0);
+        dto.setTaxaFerias(lastFerias != null ? lastFerias.getValor().doubleValue() : 0.0);
         dto.setTotalFuncionarios((int) totalFuncionarios);
         dto.setFuncionariosAtivos(funcionariosAtivos);
         dto.setFuncionariosInativos(funcionariosInativos);

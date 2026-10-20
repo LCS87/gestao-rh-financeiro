@@ -31,9 +31,10 @@ describe('Produtividade', () => {
     expect(screen.getByText('Margem estimada')).toBeInTheDocument();
 
     expect(screen.getAllByText(/6\.000,00/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/3\.000,00/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/4\.597,20/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/1\.402,80/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/10\.000,00/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/50\.0%/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/23\.4%/).length).toBeGreaterThan(0);
 
     expect(screen.getByText(/TMA, TME, nível de serviço/)).toBeInTheDocument();
   });

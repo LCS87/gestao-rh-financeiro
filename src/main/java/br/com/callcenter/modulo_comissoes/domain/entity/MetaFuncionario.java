@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -48,7 +49,7 @@ public class MetaFuncionario {
     private LocalDateTime dataAtualizacao;
 
     @Column(name = "data_conclusao")
-    private LocalDateTime dataConclusao;
+    private LocalDate dataConclusao;
 
     @PreUpdate
     public void preUpdate() {
@@ -62,7 +63,7 @@ public class MetaFuncionario {
 
         if (novoValor.compareTo(this.valorMetaIndividual) >= 0) {
             this.status = "CONCLUIDA";
-            this.dataConclusao = LocalDateTime.now();
+            this.dataConclusao = LocalDate.now();
         }
     }
 

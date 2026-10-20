@@ -1,12 +1,12 @@
 # Roadmap de Desenvolvimento — Status Real (outubro/2026)
 
-> Este documento foi reconciliado com o estado real do codigo em 18/10/2026.
-> Versao: 1.0.0-SNAPSHOT | Fases 1-4 concluidas | Fase 5 em andamento.
+> Este documento foi reconciliado com o estado real do codigo em 20/10/2026.
+> Versao: 1.0.0-SNAPSHOT | Fases 1-4 e 6 concluidas | Fase 5 em andamento (cobertura/qualidade).
 > Legenda: [x] implementado e verificado | [~] parcial | [ ] pendente
 
 ## Fase 1: Fundacao e Modulo RH Basico ✅ CONCLUIDA
 - [x] Spring Boot 3.1.5 / Java 17, estrutura modular por packages (core, modulorh, modulofinanceiro, modulo_comissoes, moduloanalytics, modulorelatorios)
-- [x] PostgreSQL + Flyway (V1-V17) alinhado ao docker-compose (5432/gestao_rh_financeiro)
+- [x] PostgreSQL + Flyway (V1-V19) alinhado ao docker-compose (5432/gestao_rh_financeiro)
 - [x] Spring Security + JWT (access/refresh), RBAC com @EnableMethodSecurity ativo
 - [x] CRUD funcionarios/departamentos/cargos/equipes/documentos
 - [x] Redis no compose (uso atual: cache de parametros de sistema)
@@ -41,9 +41,10 @@
 - [x] Roles corrigidas (USER invalido removido; seed RH/FINANCEIRO)
 
 ### Testes ✅ (parcial)
-- [x] Backend unitarios: CalculoRescisaoServiceTest, RegraComissaoTest, JwtTokenProviderTest (22 verdes)
-- [x] Integracao Testcontainers: FlywaySchemaIntegrationTest (Postgres 15 + ddl-auto=validate) — roda onde ha Docker; pulado automaticamente sem daemon
-- [x] Frontend: Vitest + React Testing Library configurados; format.test.ts + StatCard.test.tsx (9 verdes)
+- [x] Backend unitarios: CalculoRescisaoServiceTest, RegraComissaoTest, JwtTokenProviderTest, OperacaoDashboardServiceTest, CustoFuncionarioServiceTest (30 verdes no total)
+- [x] Integracao Testcontainers: FlywaySchemaIntegrationTest (Postgres 15 + Flyway V1-V19 + ddl-auto=validate) — roda onde ha Docker; pulado automaticamente sem daemon
+- [x] Fluxo vertical Testcontainers + MockMvc + JWT: cliente -> contrato -> campanha -> equipe -> funcionario -> alocacao -> venda -> /operacao/resumo e /operacao/indicadores
+- [x] Frontend: Vitest + React Testing Library, 26 testes em 8 arquivos (Clientes, Contratos, Campanhas, Equipes, Produtividade, Comissoes, formatacao e StatCard)
 - [ ] Ampliar cobertura FE (holerite, formularios de admissao/demissao) e meta JaCoCo > 70%
 
 ### Infra/Deploy ✅
@@ -51,7 +52,7 @@
 - [x] Dockerfile frontend (build + Nginx com proxy /api e SPA fallback)
 - [x] docker-compose completo (postgres, redis, backend, frontend) — RabbitMQ removido na Fase 5 (sem producer/consumer)
 - [x] CI GitHub Actions (.github/workflows/ci.yml): mvn verify + artifact JaCoCo, npm ci/lint/tsc/vitest/build, docker build
-- [x] PMD + SpotBugs reativados no verify em modo gradual (relatorio sem quebrar build)
+- [x] PMD + SpotBugs reativados no verify em modo gradual (relatorio sem quebrar build); SpotBugs 4.8.6.6 para compatibilidade com JDK 21
 - [x] Dead code removido (test.py, auth-design-placeholder.ipynb)
 - [x] Checkstyle integrado ao verify (modo gradual, failOnViolation=false ate zerar violacoes)
 
@@ -63,8 +64,17 @@
 - [ ] Gantt drag-and-drop para escalas
 - [ ] Avaliacao de desempenho: formulario por tipo e feedback automatico (TODOs restantes)
 
+## Fase 6: Operacao, Clientes e Contratos ✅ CONCLUIDA
+- [x] Modelo comercial Cliente -> Contrato -> Campanha -> EquipeCampanha e vínculo opcional de vendas
+- [x] CRUDs de clientes, contratos, campanhas, equipes e alocacao
+- [x] Indicadores por campanha (receita rateada, custo, margem, vendas e meta) e resumo operacional
+- [x] Custo por funcionario com encargos, FGTS, provisoes de 13o/ferias e beneficios, com aliquotas configuraveis
+- [x] Telas Clientes, Contratos, Campanhas, Equipes e Produtividade + sidebar agrupada
+- [ ] Integracao com discador/PABX para TMA, TME, nivel de servico e aderencia a escala
+
 ## Proximos passos imediatos
-1. Ligar fail-on-violation do PMD/SpotBugs apos zerar violacoes criticas
-2. Expandir testes FE para componentes de calculo (holerite/rescisao)
-3. ~~Decidir destino do RabbitMQ~~ — decidido: removido (Fase 5); readicionar apenas com NotificationService real
-4. Implementar WebSocket + NR-17 + AFD como proxima release funcional
+1. Expandir testes FE para holerite, rescisao e formularios de admissao/demissao; medir e elevar a cobertura JaCoCo
+2. Integrar discador/PABX ou importacao de arquivos para TMA, TME, nivel de servico e aderencia a escala
+3. Ligar fail-on-violation do PMD/SpotBugs/Checkstyle apos zerar violacoes criticas
+4. ~~Decidir destino do RabbitMQ~~ — decidido: removido (Fase 5); readicionar apenas com NotificationService real
+5. Implementar WebSocket + NR-17 + AFD como proxima release funcional

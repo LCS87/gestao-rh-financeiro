@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -26,8 +27,8 @@ public class AnalyticsIndicator {
     private String indicador;
 
     // Valor calculado do indicador
-    @Column(nullable = false)
-    private Double valor;
+    @Column(nullable = false, precision = 19, scale = 4)
+    private BigDecimal valor;
 
     // Período: YYYY-MM
     @Column(nullable = false, length = 7)

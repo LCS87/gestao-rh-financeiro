@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -29,14 +30,14 @@ public class ComissaoPaga {
     @JoinColumn(name = "funcionario_id", nullable = false)
     private Funcionario funcionario;
 
-    @Column(nullable = false, precision = 15, scale = 2)
+    @Column(name = "valor_comissao", nullable = false, precision = 15, scale = 2)
     private BigDecimal valorComissao;
 
     @Column(name = "mes_referencia", nullable = false, length = 7)
     private String mesReferencia;
 
     @Column(name = "data_pagamento", nullable = false)
-    private LocalDateTime dataPagamento;
+    private LocalDate dataPagamento;
 
     @Column(nullable = false, length = 50)
     private String status = "PAGO";
@@ -47,7 +48,7 @@ public class ComissaoPaga {
     @Column(name = "data_criacao", nullable = false)
     private LocalDateTime dataCriacao = LocalDateTime.now();
 
-    public ComissaoPaga(VendaComissao vendaComissao, String mesReferencia, LocalDateTime dataPagamento) {
+    public ComissaoPaga(VendaComissao vendaComissao, String mesReferencia, LocalDate dataPagamento) {
         this.vendaComissao = vendaComissao;
         this.funcionario = vendaComissao.getFuncionario();
         this.valorComissao = vendaComissao.getValorComissao();

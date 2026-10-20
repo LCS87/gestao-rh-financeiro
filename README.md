@@ -47,7 +47,7 @@ Dentro de cada package, a organização segue camadas **API (Controller) → App
 - **Spring Data JPA + Hibernate**
 - **PostgreSQL 15** (docker-compose: porta 5432, banco `gestao_rh_financeiro`)
 - **Redis 7** (declarado; uso atual limitado a `@Cacheable` em parâmetros)
-- **Flyway** (V1–V18; habilitado nos perfis `dev` e `prod`, desabilitado no perfil base)
+- **Flyway** (V1-V19; habilitado nos perfis `dev` e `prod`, desabilitado no perfil base)
 - **JasperReports** (Relatórios PDF e contracheque)
 - **SpringDoc OpenAPI** (Documentação API)
 
@@ -106,7 +106,7 @@ SPRING_PROFILES_ACTIVE=dev
 
 4. **Execute as migrações do banco**
 
-As migrações são executadas automaticamente via Flyway na inicialização, de **V1 até V18** (inclui a V18, que cria clientes, contratos, campanhas e a alocação de equipes). A V15 foi ajustada para criar as FKs de avaliação somente depois da tabela `formularios_avaliacao`, permitindo instalação limpa em banco vazio.
+As migrações são executadas automaticamente via Flyway na inicialização, de **V1 até V19** (inclui a V18, que cria clientes, contratos, campanhas e a alocação de equipes, e a V19, que cria as tabelas financeiras/relatórios ausentes em instalações limpas e alinha tipos de percentual). A V15 foi ajustada para criar as FKs de avaliação somente depois da tabela `formularios_avaliacao`, permitindo instalação limpa em banco vazio.
 
 5. **Execute o backend**
 
@@ -160,7 +160,7 @@ npm run format
 - Ajuste o IP da máquina local (`ipconfig`/`ifconfig`) e acesse via rede: `http://SEU_IP:3007` (Vite configurado com `host: 0.0.0.0`).
 
 #### 🌐 Acesso Externo
-> ⚠️ **Nota de segurança**: exposição via túnel (ngrok, port forwarding etc.) é prática de laboratório/desenvolvimento, **não recomendada para produção**. Para deploy real, use HTTPS com Nginx/reverse proxy autenticado e CORS restrito. O pipeline CI/CD e os Dockerfiles da aplicação ainda estão pendentes na Fase 5.
+> ⚠️ **Nota de segurança**: exposição via túnel (ngrok, port forwarding etc.) é prática de laboratório/desenvolvimento, **não recomendada para produção**. Para deploy real, use HTTPS com Nginx/reverse proxy autenticado e CORS restrito. Os Dockerfiles e o pipeline de CI estão no repositório (`Dockerfile`, `frontend/Dockerfile`, `.github/workflows/ci.yml`); o deploy automatizado em produção ainda não está configurado.
 
 O frontend faz proxy de `/api` para o backend (porta configurada no `vite.config.ts`).
 
@@ -233,17 +233,18 @@ Cliente 1─N Contrato 1─N Campanha N─N Equipe
 #### Como a margem é calculada (estimativa gerencial)
 
 - **Receita da campanha** = `valorMensal` do contrato ÷ quantidade de campanhas do contrato.
-- **Custo da campanha** = soma do `salarioBase` dos funcionários **ATIVOS** das equipes alocadas à campanha.
+- **Custo da campanha** = soma do custo mensal estimado dos funcionários **ATIVOS** das equipes alocadas à campanha.
+- **Custo mensal por funcionário** = `salarioBase` + encargos patronais (25,80%) + FGTS (8,00%) + provisão de 13º (8,33%) + provisão de férias/1/3 (11,11%) + benefícios com `valorEmpresa` ativos na data.
 - **Margem** = receita rateada − custo estimado; **margem %** = margem ÷ receita rateada.
 
 No resumo global do Dashboard/Produtividade:
 
 - **Receita contratada / mês** = soma do `valorMensal` de todos os contratos **ATIVOS**.
 - **Receita operacional ativa** = soma da receita rateada apenas das campanhas **ATIVAS**.
-- **Custo estimado / mês** = salários base dos funcionários ativos em alocações **vigentes** de campanhas ativas.
+- **Custo estimado / mês** = custo mensal estimado dos funcionários ativos em alocações **vigentes** de campanhas ativas.
 - **Margem estimada** = receita operacional ativa − custo estimado; o percentual usa a receita operacional ativa como denominador.
 
-> ⚠️ O custo **não inclui** INSS, FGTS, férias, 13º, benefícios, provisões ou custos indiretos. A margem é gerencial e estimada, não substitui a DRE contábil. Contratos sem campanha ativa aparecem na receita contratada, mas não entram na margem operacional.
+> As alíquotas ficam em `operacao.custo` (`application.yml`) e podem ser sobrescritas por `OPERACAO_CUSTO_*` sem alterar código. A estimativa **não substitui a DRE contábil**: benefícios percentuais sem `valorEmpresa`, custos indiretos e particularidades fiscais ainda precisam ser conciliados com a folha. Contratos sem campanha ativa aparecem na receita contratada, mas não entram na margem operacional.
 
 ### Permissões das novas telas
 
@@ -262,10 +263,23 @@ No resumo global do Dashboard/Produtividade:
 
 ## 🧪 Testes
 
-Execute os testes com:
+### Backend
 
 ```bash
 mvn test
+```
+
+A suíte atual cobre:
+
+- **30 testes JUnit 5** (unitários + integração).
+- **`FlywaySchemaIntegrationTest`**: sobe Postgres 15 via Testcontainers, aplica as migrações Flyway V1–V19 e valida todo o mapeamento JPA com `ddl-auto=validate`.
+- **`OperacaoVerticalIntegrationTest`**: exercita o fluxo real via MockMvc e JWT: cliente → contrato → campanha → equipe → funcionário → alocação → venda → `/operacao/resumo` e `/operacao/indicadores`.
+- Testes de rescisão, regras de comissão, JWT e cálculo de margem operacional.
+
+Os testes de integração são **pulados automaticamente** quando não há Docker disponível. Para a verificação completa (testes + JaCoCo + PMD + Checkstyle + SpotBugs):
+
+```bash
+mvn verify
 ```
 
 Para verificar a cobertura de testes:
@@ -275,6 +289,16 @@ mvn jacoco:report
 ```
 
 O relatório estará disponível em: `target/site/jacoco/index.html`
+
+### Frontend
+
+```bash
+cd frontend
+npm test -- --run
+npm run build
+```
+
+A suíte Vitest + React Testing Library tem **26 testes em 8 arquivos**, cobrindo Clientes, Contratos, Campanhas, Equipes, Produtividade, Comissões, formatação e componentes compartilhados.
 
 ## 📦 Estrutura do Projeto
 
@@ -345,10 +369,12 @@ gestao-rh-financeiro/
 - ✅ Painel de **Settings.tsx** (Usuários, Auditoria de Logs Seguros, e Parâmetros Front-End)
 - ✅ Segurança P0/P1: CORS restrito, Actuator/Swagger protegidos, secrets obrigatórios (JWT/Jasypt), refresh token validado, seed endurecido
 - ✅ Testes unitários backend (JUnit 5 + Mockito): cálculo de rescisão, regras de comissão, JWT provider e resumo da operação
-- ✅ Vitest + React Testing Library no frontend: Clientes, Contratos, Campanhas, Equipes e indicadores de Produtividade
-- ⏳ Pendente: testes de integração com Testcontainers, ampliação da cobertura frontend, Dockerfile da app + CI/CD, reativação PMD/SpotBugs/Checkstyle
+- ✅ Integração real com Testcontainers: Flyway V1–V19 + `ddl-auto=validate` e fluxo vertical completo da operação
+- ✅ Vitest + React Testing Library no frontend: 26 testes cobrindo Clientes, Contratos, Campanhas, Equipes, Produtividade e Comissões
+- ✅ Dockerfiles backend/frontend, `docker-compose` e CI GitHub Actions (`mvn verify`, lint/typecheck/Vitest/build e Docker build)
+- ✅ PMD, Checkstyle e SpotBugs reativados no `verify` em modo gradual (relatórios sem quebrar o build)
+- ⏳ Pendente: ampliar cobertura frontend, elevar a meta JaCoCo e ligar `fail-on-violation` após zerar as violações críticas
 - ~~Testes com usuários reais finalizados~~ (não confirmado — cobertura ainda parcial)
-- ~~Deploy finalizado~~ (não realizado — sem Dockerfile da aplicação nem pipeline CI)
 
 ### Fase 6: Operação, Clientes e Contratos ✅
 - ✅ Modelo comercial `Cliente → Contrato → Campanha → EquipeCampanha`
@@ -360,8 +386,8 @@ gestao-rh-financeiro/
 - ✅ Sidebar agrupada por área, com filtro de permissões por rota
 - ✅ Dashboard sem métricas fixas: headcount, receita contratada, margem e resumo da operação vêm das APIs
 - ✅ Itens de menu e ações alinhados às regras `@PreAuthorize` do backend
+- ✅ Custo por campanha com encargos, FGTS, provisões de 13º/férias e benefícios da empresa, com alíquotas configuráveis
 - ⏳ Pendente: integração com discador/PABX para TMA, TME e nível de serviço
-- ⏳ Pendente: custo com encargos/benefícios/provisões para margem contábil (hoje é estimativa por salário base)
 
 ## 🔒 Segurança
 
@@ -485,22 +511,22 @@ Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
 
 ## ⚠️ Pendências Conhecidas (Fase 5 e backlog)
 
-1. **CI/CD e Docker**: sem Dockerfile da aplicação, sem serviços app/frontend no compose, sem pipeline (.github/workflows ausente).
-2. **Testes**: Testcontainers (integração), Vitest + RTL (frontend); cobertura atual abaixo da meta de 70%.
-3. **Qualidade estática**: PMD/SpotBugs comentados no pom.xml; Checkstyle configurado mas não integrado ao build.
-4. **Dead code**: `test.py` e `auth-design-placeholder.ipynb` ainda presentes na raiz.
+1. ~~**CI/CD e Docker**~~: concluído — Dockerfiles backend/frontend, serviços no compose e pipeline GitHub Actions.
+2. **Testes**: 30 testes backend (incluindo Testcontainers + fluxo vertical) e 26 testes frontend. Cobertura ainda abaixo da meta de 70%; faltam holerite, rescisão e formulários de admissão/demissão no FE.
+3. **Qualidade estática**: PMD, Checkstyle e SpotBugs rodam no `verify` em modo gradual (relatórios sem quebrar o build). Ainda há violações a zerar antes de ligar `fail-on-violation`.
+4. ~~**Dead code**~~: `test.py` e `auth-design-placeholder.ipynb` removidos.
 5. ~~**RabbitMQ**~~: decisão tomada na Fase 5 — **removido** (sem producer/consumer no código).
 6. **Placeholders restantes**: alguns indicadores de analytics ainda estimados.
 7. **Backlog call center**: WebSocket (metas/documentos a vencer), pausas NR-17, exportação AFD/AFDT (Portaria 671), vinculação em lote de escalas, conclusão do módulo de avaliação de desempenho.
 8. **Telefonia**: TMA, TME, nível de serviço e aderência à escala dependem de integração com discador/PABX ou importação de arquivos; não há dados reais nem estimativas fabricadas.
-9. **Margem contábil**: o custo por campanha usa salário base, sem encargos, benefícios e provisões. Para fechamento contábil, usar a DRE.
-10. **Migrations x Hibernate**: o perfil base usa `ddl-auto: update`; as migrations V1–V18 criam a maior parte do schema, mas algumas tabelas/colunas ainda são completadas pelo Hibernate. Não trocar para `validate` sem reconciliar 100% das migrations.
-11. **docs/ROADMAP.md**: desatualizado — precisa ser reconciliado com o status real acima.
+9. **Margem contábil**: o custo por campanha inclui salário base, encargos, FGTS, provisões de 13º/férias e benefícios com valor empresa, com alíquotas configuráveis. Ainda é uma estimativa gerencial; para fechamento contábil, usar a DRE.
+10. **Migrations x Hibernate**: o perfil base usa `ddl-auto: update`; as migrations V1–V19 cobrem o schema e os testes de integração rodam com Flyway + `validate`. O perfil base ainda não deve ser trocado para `validate` sem migration completa equivalente.
+11. ~~**docs/ROADMAP.md**~~: reconciliado com o status real em 20/10/2026.
 
 ---
 
 **Versão**: 1.0.0-SNAPSHOT  
 **Última atualização**: Outubro 2026  
-**Status**: Fases 1–4 e 6 concluídas ✅ | Fase 5 em andamento 🚧 (segurança P0/P1, testes unitários backend, testes frontend da vertical comercial/operacional e vertical de Operação/Clientes/Contratos entregues; pendentes: CI/CD, Dockerfile da app, ampliação dos testes frontend, Testcontainers e integração de telefonia).
+**Status**: Fases 1–4 e 6 concluídas ✅ | Fase 5 em andamento 🚧 (segurança P0/P1, testes backend com Testcontainers, fluxo vertical de Operação e 26 testes frontend entregues; pendentes: ampliação da cobertura frontend/backend, zeragem de violações estáticas e integração de telefonia).
 
 **Acesso**: Local (Vite na porta 3007) — deploy externo ainda não configurado.

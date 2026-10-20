@@ -28,19 +28,19 @@ public class RegraComissao {
     private String descricao;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 50)
+    @Column(name = "tipo_comissao", nullable = false, length = 50)
     private TipoComissao tipoComissao;
 
     @Column(precision = 5, scale = 2, nullable = false)
     private BigDecimal porcentagem = BigDecimal.ZERO;
 
-    @Column(precision = 15, scale = 2)
+    @Column(name = "valor_fixo", precision = 15, scale = 2)
     private BigDecimal valorFixo;
 
-    @Column(precision = 15, scale = 2)
+    @Column(name = "valor_minimo", precision = 15, scale = 2)
     private BigDecimal valorMinimo;
 
-    @Column(precision = 15, scale = 2)
+    @Column(name = "valor_maximo", precision = 15, scale = 2)
     private BigDecimal valorMaximo;
 
     /**

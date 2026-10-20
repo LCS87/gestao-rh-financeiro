@@ -2,6 +2,7 @@ package br.com.callcenter.modulorh.infrastructure.repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,6 +31,16 @@ public interface FuncionarioBeneficioRepository extends JpaRepository<Funcionari
                      "AND fb.dataInicio <= :dataReferencia")
        List<FuncionarioBeneficio> findBeneficiosAtivosPorFuncionarioNaData(
                      @Param("funcionarioId") UUID funcionarioId,
+                     @Param("dataReferencia") LocalDate dataReferencia);
+
+       @Query("SELECT fb.funcionario.id, SUM(fb.valorEmpresa) FROM FuncionarioBeneficio fb " +
+                     "WHERE fb.funcionario.id IN :funcionarioIds " +
+                     "AND fb.ativo = true " +
+                     "AND (fb.dataFim IS NULL OR fb.dataFim >= :dataReferencia) " +
+                     "AND fb.dataInicio <= :dataReferencia " +
+                     "GROUP BY fb.funcionario.id")
+       List<Object[]> sumValorEmpresaPorFuncionariosNaData(
+                     @Param("funcionarioIds") Collection<UUID> funcionarioIds,
                      @Param("dataReferencia") LocalDate dataReferencia);
 
        @Query("SELECT fb FROM FuncionarioBeneficio fb " +

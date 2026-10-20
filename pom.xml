@@ -28,7 +28,7 @@
         <jasypt.version>3.0.5</jasypt.version>
         <jwt.version>0.12.3</jwt.version>
         <jasperreports.version>6.20.6</jasperreports.version>
-        <testcontainers.version>1.19.1</testcontainers.version>
+        <testcontainers.version>1.21.4</testcontainers.version>
         <querydsl.version>5.0.0</querydsl.version>
     </properties>
 
@@ -332,7 +332,9 @@
             <plugin>
                 <groupId>com.github.spotbugs</groupId>
                 <artifactId>spotbugs-maven-plugin</artifactId>
-                <version>4.7.3.0</version>
+                <!-- 4.7.x usa ASM antigo e quebra ao rodar com JDK 21; 4.8.6+
+                     le class files modernos mantendo o target Java 17. -->
+                <version>4.8.6.6</version>
                 <executions>
                     <execution>
                         <id>spotbugs</id>

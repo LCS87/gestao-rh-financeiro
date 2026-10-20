@@ -28,7 +28,7 @@ public class MetaPDI {
     @Column(nullable = false, length = 500)
     private String descricao;
 
-    @Column(length = 2000)
+    @Column(name = "acoes_especificas", length = 2000)
     private String acoesEspecificas;
 
     @Enumerated(EnumType.STRING)

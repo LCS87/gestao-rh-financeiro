@@ -41,13 +41,13 @@ public class Beneficio {
     private TipoBeneficio tipo;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 50)
+    @Column(name = "tipo_cobranca", nullable = false, length = 50)
     private TipoCobrancaBeneficio tipoCobranca;
 
     @Column(precision = 15, scale = 2)
     private BigDecimal valor;
 
-    @Column(precision = 5, scale = 2)
+    @Column(name = "percentual_desconto", precision = 5, scale = 2)
     private BigDecimal percentualDesconto;
 
     @Column(nullable = false)

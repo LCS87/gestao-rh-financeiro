@@ -66,7 +66,7 @@ export default function Produtividade() {
         </h1>
         <p className="text-sm text-slate-400 mt-1">
           Vendas, custo estimado e margem por campanha, com base nos contratos, equipes alocadas,
-          salários base e vendas registradas.
+          salários base, encargos, benefícios e vendas registradas.
         </p>
       </header>
 
@@ -135,7 +135,8 @@ export default function Produtividade() {
           <div>
             <h2 className="text-lg font-semibold text-white">Indicadores por campanha</h2>
             <p className="text-xs text-slate-400">
-              Receita rateada quando o contrato possui mais de uma campanha. Custo sem encargos.
+              Receita rateada quando o contrato possui mais de uma campanha. Custo com encargos,
+              FGTS, provisões e benefícios.
               A margem global usa a receita das campanhas ativas, não o valor total contratado.
             </p>
           </div>
@@ -250,9 +251,9 @@ export default function Produtividade() {
       </section>
 
       <p className="text-xs text-slate-500">
-        A margem é gerencial e estimada: usa salário base dos funcionários ativos, sem INSS, FGTS,
-        férias, 13º, benefícios ou rateio de custos indiretos. Para fechamento contábil, use a DRE
-        em Relatórios.
+        A margem é gerencial e estimada: usa salário base + encargos, FGTS, provisões de 13º/férias
+        e benefícios com valor empresa. As alíquotas são configuráveis; para fechamento contábil,
+        use a DRE em Relatórios.
       </p>
     </div>
   );

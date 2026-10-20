@@ -31,7 +31,7 @@ public class CurtidaPostagem {
     private Funcionario funcionario;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 50)
+    @Column(name = "tipo_reacao", nullable = false, length = 50)
     private TipoReacao tipoReacao = TipoReacao.CURTIR;
 
     @Column(name = "data_curtida", nullable = false)

@@ -59,10 +59,10 @@ public class AvaliacaoDesempenho {
     @Column(name = "data_ultima_atualizacao")
     private LocalDateTime dataUltimaAtualizacao;
 
-    @Column(length = 2000)
+    @Column(name = "comentarios_avaliador", length = 2000)
     private String comentariosAvaliador;
 
-    @Column(length = 2000)
+    @Column(name = "comentarios_funcionario", length = 2000)
     private String comentariosFuncionario;
 
     @Column(name = "data_criacao", nullable = false)

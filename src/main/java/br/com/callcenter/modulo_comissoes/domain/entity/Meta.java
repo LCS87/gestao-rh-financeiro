@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,10 +29,10 @@ public class Meta {
     private Funcionario funcionario;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 50)
+    @Column(name = "tipo_meta", nullable = false, length = 50)
     private TipoMeta tipoMeta;
 
-    @Column(nullable = false, precision = 15, scale = 2)
+    @Column(name = "valor_meta", nullable = false, precision = 15, scale = 2)
     private BigDecimal valorMeta;
 
     @Column(name = "valor_alcancado", nullable = false, precision = 15, scale = 2)
@@ -51,7 +52,7 @@ public class Meta {
     private LocalDateTime dataAtualizacao;
 
     @Column(name = "data_conclusao")
-    private LocalDateTime dataConclusao;
+    private LocalDate dataConclusao;
 
     @OneToMany(mappedBy = "meta", cascade = CascadeType.ALL)
     private List<MetaFuncionario> metasFuncionarios = new ArrayList<>();
@@ -65,7 +66,7 @@ public class Meta {
         this.valorAlcancado = novoValor;
         if (novoValor.compareTo(this.valorMeta) >= 0) {
             this.status = StatusMeta.CONCLUIDA;
-            this.dataConclusao = LocalDateTime.now();
+            this.dataConclusao = LocalDate.now();
         }
     }
 

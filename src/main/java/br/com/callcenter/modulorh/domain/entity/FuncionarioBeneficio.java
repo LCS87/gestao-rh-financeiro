@@ -44,10 +44,10 @@ public class FuncionarioBeneficio {
     @Column(name = "data_fim")
     private LocalDate dataFim;
 
-    @Column(precision = 15, scale = 2)
+    @Column(name = "valor_funcionario", precision = 15, scale = 2)
     private BigDecimal valorFuncionario;
 
-    @Column(precision = 15, scale = 2)
+    @Column(name = "valor_empresa", precision = 15, scale = 2)
     private BigDecimal valorEmpresa;
 
     @Column(nullable = false)

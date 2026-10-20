@@ -27,6 +27,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,6 +45,8 @@ class OperacaoDashboardServiceTest {
     private FuncionarioRepository funcionarioRepository;
     @Mock
     private VendaRepository vendaRepository;
+    @Mock
+    private CustoFuncionarioService custoFuncionarioService;
 
     @InjectMocks
     private OperacaoDashboardService service;
@@ -132,6 +135,8 @@ class OperacaoDashboardServiceTest {
         when(campanhaRepository.countByStatus(Campanha.StatusCampanha.ATIVA)).thenReturn(1L);
         when(vendaRepository.sumValorByPeriodo(any(LocalDateTime.class), any(LocalDateTime.class)))
                 .thenReturn(10000.0);
+        when(custoFuncionarioService.calcularCustoMensal(anyList(), any(LocalDate.class)))
+                .thenReturn(new BigDecimal("4597.20"));
 
         OperacaoResumoResponse resumo = service.resumo();
 
@@ -142,9 +147,9 @@ class OperacaoDashboardServiceTest {
         assertEquals(1L, resumo.headcountAlocado());
         assertEquals(0, resumo.receitaContratadaMes().compareTo(new BigDecimal("6000")));
         assertEquals(0, resumo.receitaOperacionalMes().compareTo(new BigDecimal("6000")));
-        assertEquals(0, resumo.custoEstimadoMes().compareTo(new BigDecimal("3000")));
-        assertEquals(0, resumo.margemEstimada().compareTo(new BigDecimal("3000")));
-        assertEquals(0, resumo.margemPercentual().compareTo(new BigDecimal("50")));
+        assertEquals(0, resumo.custoEstimadoMes().compareTo(new BigDecimal("4597.20")));
+        assertEquals(0, resumo.margemEstimada().compareTo(new BigDecimal("1402.80")));
+        assertEquals(0, resumo.margemPercentual().compareTo(new BigDecimal("23.38")));
         assertEquals(0, resumo.vendasMes().compareTo(new BigDecimal("10000")));
         assertEquals(0L, resumo.campanhasSemMeta());
     }

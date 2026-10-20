@@ -345,7 +345,7 @@ gestao-rh-financeiro/
 - ✅ Painel de **Settings.tsx** (Usuários, Auditoria de Logs Seguros, e Parâmetros Front-End)
 - ✅ Segurança P0/P1: CORS restrito, Actuator/Swagger protegidos, secrets obrigatórios (JWT/Jasypt), refresh token validado, seed endurecido
 - ✅ Testes unitários backend (JUnit 5 + Mockito): cálculo de rescisão, regras de comissão, JWT provider e resumo da operação
-- ✅ Vitest + React Testing Library no frontend: listagem/cadastro/exclusão de clientes e indicadores de Produtividade
+- ✅ Vitest + React Testing Library no frontend: Clientes, Contratos, Campanhas, Equipes e indicadores de Produtividade
 - ⏳ Pendente: testes de integração com Testcontainers, ampliação da cobertura frontend, Dockerfile da app + CI/CD, reativação PMD/SpotBugs/Checkstyle
 - ~~Testes com usuários reais finalizados~~ (não confirmado — cobertura ainda parcial)
 - ~~Deploy finalizado~~ (não realizado — sem Dockerfile da aplicação nem pipeline CI)
@@ -435,7 +435,7 @@ Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
 
 ### Módulo Testes 🚧 (em andamento)
 - **Testes unitários backend**: JUnit 5 + Mockito — cálculo de rescisão, regras de comissão, JWT provider e resumo da operação (`src/test/java`)
-- **Testes frontend**: Vitest + React Testing Library — Clientes (lista, busca, cadastro, exclusão) e Produtividade (resumo e indicadores)
+- **Testes frontend**: Vitest + React Testing Library — Clientes, Contratos, Campanhas, Equipes e Produtividade
 - ⏳ Pendente: testes de integração com Testcontainers, ampliação da cobertura frontend, meta de cobertura > 70%
 - ~~Deploy / sistema completo de implantação~~ (não realizado — Dockerfile da app e CI ausentes)
 
@@ -501,6 +501,6 @@ Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
 
 **Versão**: 1.0.0-SNAPSHOT  
 **Última atualização**: Outubro 2026  
-**Status**: Fases 1–4 e 6 concluídas ✅ | Fase 5 em andamento 🚧 (segurança P0/P1, testes unitários backend, testes frontend de Clientes/Produtividade e vertical de Operação/Clientes/Contratos entregues; pendentes: CI/CD, Dockerfile da app, ampliação dos testes frontend, Testcontainers e integração de telefonia).
+**Status**: Fases 1–4 e 6 concluídas ✅ | Fase 5 em andamento 🚧 (segurança P0/P1, testes unitários backend, testes frontend da vertical comercial/operacional e vertical de Operação/Clientes/Contratos entregues; pendentes: CI/CD, Dockerfile da app, ampliação dos testes frontend, Testcontainers e integração de telefonia).
 
 **Acesso**: Local (Vite na porta 3007) — deploy externo ainda não configurado.

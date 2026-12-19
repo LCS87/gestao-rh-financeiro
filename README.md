@@ -169,97 +169,35 @@ O frontend faz proxy de `/api` para o backend (porta configurada no `vite.config
 - **Usuário**: `admin` / **Senha**: definida em `ADMIN_SEED_PASSWORD` (env) — o seed com senha padrão `admin123` só é ativado no profile `dev`.
 - O `DataInitializer` cria usuários ADMIN, TI, RH, FINANCEIRO, SUPERVISOR e VISUALIZADOR na primeira execução (somente em dev; em produção use migração/IDP com senhas fortes).
 
-## 📚 Documentação da API
+## Documentacao
 
-Após iniciar o backend, acesse o Swagger UI:
+- [API e endpoints](docs/API.md)
+- [Arquitetura](docs/ARQUITETURA.md)
+- [Roadmap e fases](docs/ROADMAP.md)
+- [Seguranca e requisitos](docs/SEGURANCA.md)
+- [Status, recursos e pendencias](docs/STATUS.md)
+- [LGPD e dados sensiveis](docs/LGPD.md)
 
-http://localhost:8080/swagger-ui.html
+## ⚠️ Pendências em aberto
 
-### Principais Endpoints
+Estado em 19/12/2026. Detalhes e histórico em [docs/STATUS.md](docs/STATUS.md).
 
-#### Módulo RH
-- `GET /rh/funcionarios` - Listar funcionários
-- `POST /rh/funcionarios` - Criar funcionário
-- `GET /rh/escalas` - Listar escalas de trabalho
-- `GET /rh/ponto/funcionario/{id}/calcular-horas` - Calcular horas trabalhadas
-- `GET /rh/dashboard/indicadores` - Indicadores de RH
+### Segurança e dados
+- **Rotacionar** `JWT_SECRET`, `JASYPT_PASSWORD` e `DB_PASSWORD`: o histórico foi reescrito, mas segredos já expostos devem ser considerados comprometidos.
+- **Refs de PR antigos** (20) ainda podem manter commits do histórico anterior acessíveis no GitHub; solicitar purge ao suporte do GitHub.
+- **Criptografia de colunas** sensíveis (CPF, dados bancários, PIS) e **mascaramento** nas respostas (exige separar DTOs de request/response).
+- **Retenção/anonimização** dos dados de ex-funcionários.
 
-#### Módulo Financeiro
-- `GET /financeiro/contas-pagar` - Listar contas a pagar
-- `POST /financeiro/contas-pagar` - Criar conta a pagar
-- `GET /financeiro/folha-pagamento/mes/{anoMes}` - Listar folhas do mês
-- `POST /financeiro/folha-pagamento/funcionario/{id}/mes/{anoMes}` - Gerar folha
-- `GET /financeiro/contracheques/{id}/pdf` - Baixar contracheque
-- `POST /financeiro/agendamento-folha/gerar/{anoMes}` - Gerar folhas mensais
+### Plataforma e qualidade
+- **Spring Boot 4**: hoje na 3.5.5, última linha 3.x (fora do suporte OSS).
+- **Cobertura de testes**: ~21% (gate JaCoCo em 20%, meta 70%), priorizando `modulofinanceiro` e `modulo_comissoes`.
+- **16 `catch (Exception)`** a revisar (destaque: `VendaService` tem catch vazio; `FolhaPagamentoService` captura exceção em fluxo transacional).
+- **Análise estática**: zerar violações de PMD/SpotBugs/Checkstyle e então ligar `fail-on-violation`.
 
-#### Módulo Clientes e Contratos
-- `GET /clientes` - Listar clientes contratantes
-- `POST /clientes` - Cadastrar cliente (ADMIN/FINANCEIRO)
-- `PUT /clientes/{id}` - Atualizar cliente (ADMIN/FINANCEIRO)
-- `DELETE /clientes/{id}` - Excluir cliente sem contratos (ADMIN/TI)
-- `GET /contratos` - Listar contratos
-- `GET /contratos/cliente/{clienteId}` - Contratos de um cliente
-- `POST /contratos` - Cadastrar contrato (ADMIN/FINANCEIRO)
-- `PUT /contratos/{id}` - Atualizar contrato (ADMIN/FINANCEIRO)
-- `DELETE /contratos/{id}` - Excluir contrato sem campanhas (ADMIN/TI)
-
-#### Módulo Operação
-- `GET /operacao/campanhas` - Listar campanhas
-- `POST /operacao/campanhas` - Criar campanha (ADMIN/SUPERVISOR)
-- `PUT /operacao/campanhas/{id}` - Atualizar campanha (ADMIN/SUPERVISOR)
-- `DELETE /operacao/campanhas/{id}` - Excluir campanha (ADMIN/TI)
-- `GET /operacao/campanhas/{id}/equipes` - Equipes alocadas na campanha
-- `POST /operacao/campanhas/equipes` - Alocar equipe (ADMIN/SUPERVISOR)
-- `DELETE /operacao/campanhas/{campanhaId}/equipes/{equipeId}` - Remover alocação (ADMIN/SUPERVISOR/TI)
-- `GET /operacao/equipes/{equipeId}/campanhas` - Campanhas de uma equipe
-- `GET /operacao/resumo` - Totais da operação (clientes, contratos, campanhas, headcount, receita, custo e margem)
-- `GET /operacao/indicadores` - Indicadores por campanha (receita rateada, custo, margem, vendas e meta)
-
-### Clientes → Contratos → Campanhas → Equipes
-
-A base comercial segue uma cadeia única, sem duplicar dados:
-
-```
-Cliente 1─N Contrato 1─N Campanha N─N Equipe
-                               └── Vendas (campanha_id opcional)
-```
-
-- **Cliente**: empresa contratante (CNPJ único).
-- **Contrato**: condição comercial do cliente, com `valorMensal` e vigência.
-- **Campanha**: operação executada dentro de um contrato, com status e meta mensal.
-- **EquipeCampanha**: aloca uma equipe (e, portanto, seus funcionários) a uma campanha.
-- **Venda**: pode apontar para uma campanha; vendas antigas continuam válidas sem vínculo.
-
-#### Como a margem é calculada (estimativa gerencial)
-
-- **Receita da campanha** = `valorMensal` do contrato ÷ quantidade de campanhas do contrato.
-- **Custo da campanha** = soma do custo mensal estimado dos funcionários **ATIVOS** das equipes alocadas à campanha.
-- **Custo mensal por funcionário** = `salarioBase` + encargos patronais (25,80%) + FGTS (8,00%) + provisão de 13º (8,33%) + provisão de férias/1/3 (11,11%) + benefícios com `valorEmpresa` ativos na data.
-- **Margem** = receita rateada − custo estimado; **margem %** = margem ÷ receita rateada.
-
-No resumo global do Dashboard/Produtividade:
-
-- **Receita contratada / mês** = soma do `valorMensal` de todos os contratos **ATIVOS**.
-- **Receita operacional ativa** = soma da receita rateada apenas das campanhas **ATIVAS**.
-- **Custo estimado / mês** = custo mensal estimado dos funcionários ativos em alocações **vigentes** de campanhas ativas.
-- **Margem estimada** = receita operacional ativa − custo estimado; o percentual usa a receita operacional ativa como denominador.
-
-> As alíquotas ficam em `operacao.custo` (`application.yml`) e podem ser sobrescritas por `OPERACAO_CUSTO_*` sem alterar código. A estimativa **não substitui a DRE contábil**: benefícios percentuais sem `valorEmpresa`, custos indiretos e particularidades fiscais ainda precisam ser conciliados com a folha. Contratos sem campanha ativa aparecem na receita contratada, mas não entram na margem operacional.
-
-### Permissões das novas telas
-
-| Tela / rota | Leitura | Escrita | Exclusão |
-|---|---|---|---|
-| `/clientes` | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | ADMIN, FINANCEIRO | ADMIN, TI |
-| `/contratos` | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | ADMIN, FINANCEIRO | ADMIN, TI |
-| `/operacao/campanhas` | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | ADMIN, SUPERVISOR | ADMIN, TI |
-| `/operacao/equipes` (equipes) | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | ADMIN, RH | ADMIN, TI |
-| `/operacao/equipes` (alocação) | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | ADMIN, SUPERVISOR | ADMIN, SUPERVISOR, TI |
-| `/operacao/produtividade` | ADMIN, FINANCEIRO, SUPERVISOR, RH, TI | — | — |
-
-> **Vendas**: o registro de uma nova venda é restrito a **ADMIN** e **SUPERVISOR**. O ranking e o resumo são somente leitura para os demais perfis autorizados. Ao vincular uma campanha, o backend exige que ela esteja **ATIVA**.
-
-> **Telefonia**: TMA, TME, nível de serviço e aderência à escala **não são inventados**. Esses indicadores exigem integração com discador/PABX ou importação de arquivos e ainda não estão implementados; a tela de Produtividade exibe um aviso explícito sobre essa limitação.
+### Operação e produto
+- **Portaria 671 (AFD/AFDT)**: `AfdService` existe; faltam testes de aceitação se o ponto for usado para fins legais.
+- **Telefonia** (TMA/TME/aderência), pausas NR-17, WebSocket e gamificação.
+- **Backup**: script em `scripts/backup-db.ps1`; falta agendamento e teste de restauração periódico.
 
 ## 🧪 Testes
 
@@ -322,172 +260,6 @@ gestao-rh-financeiro/
 └── pom.xml                              # Dependências Maven
 ```
 
-## 🗺️ Roadmap
-
-### Fase 1: Fundação e Módulo RH Básico (Semanas 1-8) ✅
-- ✅ Setup do projeto e configuração do ambiente
-- ✅ Autenticação e autorização (JWT + roles)
-- ✅ CRUD de funcionários, departamentos, cargos e equipes
-- ✅ Módulo de admissão e demissão (fluxos e cálculo básico de rescisão)
-- ✅ Gestão de documentos (upload/download, validade, alertas a vencer/vencidos)
-- ✅ **Frontend React** (login, dashboard, CRUDs, layout responsivo)
-
-### Fase 2: Controle de Ponto e Escala (Semanas 9-16) ✅
-- ✅ Modelagem de escalas de trabalho (6x1, 12x36, comercial, plantões)
-- ✅ CRUD de escalas e vinculação a funcionários
-- ✅ Entidade RegistroPonto (entrada, saída, intervalo)
-- ✅ API para bater ponto e listar registros por período
-- ✅ Service para totalizar horas normais e extras
-- ✅ Regras CLT (44h semanais, 50% extra)
-- ✅ Entidades: Ferias, Afastamento
-- ✅ Fluxo de solicitação e aprovação
-- ✅ Dashboard de RH (headcount, turnover, documentos vencendo)
-- ✅ Gráficos e cards no frontend
-
-### Fase 3: Módulo Financeiro e Folha (Semanas 17-24) ✅
-- ✅ Entidades ContaPagar e ContaReceber
-- ✅ CRUD de contas com status e vencimentos
-- ✅ Cálculo da folha de pagamento (CLT completa)
-- ✅ Cálculo automático de INSS, IRRF, FGTS
-- ✅ Gestão de proventos e descontos variáveis
-- ✅ Geração de contracheques em PDF (JasperReports)
-- ✅ Agendamento automático da folha (@Scheduled)
-- ✅ Processamento: CRIAÇÃO → PROCESSAMENTO → PAGAMENTO
-- ✅ Validação de duplicatas por funcionário/mês
-
-### Fase 4: Comissões, Vendas e Dashboards Reais (Semanas 25-32) ✅
-- ✅ Entidade e Módulo Vendas (Back-end base)
-- ✅ Integração de Dados Reais nos Gráficos (Dashboard e Tela Vendas)
-- ✅ Endpoints analíticos (Resumo Mensal e Ranking Diário)
-- ✅ Configuração de Metas (Ex: Meta Diária de 1400)
-- ✅ Substituição dos Mocks Recharts para `TanStack Query`
-
-### Fase 5: Módulo de Auditoria, Configurações e Implantação (Semanas 33-36) 🚧
-- ✅ Entidade e Tabela `ParametroSistema` (Chaves Dinâmicas)
-- ✅ Injeção Dinâmica da `META_VENDAS_DIARIA` em Tela de Vendas
-- ✅ Injeção de Interceptador AOP (`@Audited`) nas Rotas de Delete e Criar
-- ✅ Painel de **Settings.tsx** (Usuários, Auditoria de Logs Seguros, e Parâmetros Front-End)
-- ✅ Segurança P0/P1: CORS restrito, Actuator/Swagger protegidos, secrets obrigatórios (JWT/Jasypt), refresh token validado, seed endurecido
-- ✅ Testes unitários backend (JUnit 5 + Mockito): cálculo de rescisão, regras de comissão, JWT provider e resumo da operação
-- ✅ Integração real com Testcontainers: Flyway V1–V20 + `ddl-auto=validate` e fluxo vertical completo da operação
-- ✅ Vitest + React Testing Library no frontend: 26 testes cobrindo Clientes, Contratos, Campanhas, Equipes, Produtividade e Comissões
-- ✅ Dockerfiles backend/frontend, `docker-compose` e CI GitHub Actions (`mvn verify`, lint/typecheck/Vitest/build e Docker build)
-- ✅ PMD, Checkstyle e SpotBugs reativados no `verify` em modo gradual (relatórios sem quebrar o build)
-- ⏳ Pendente: ampliar cobertura frontend, elevar a meta JaCoCo e ligar `fail-on-violation` após zerar as violações críticas
-- ~~Testes com usuários reais finalizados~~ (não confirmado — cobertura ainda parcial)
-
-### Fase 6: Operação, Clientes e Contratos ✅
-- ✅ Modelo comercial `Cliente → Contrato → Campanha → EquipeCampanha`
-- ✅ Vínculo opcional de vendas a campanhas (`vendas.campanha_id`)
-- ✅ CRUD de clientes e contratos com validação e bloqueio de exclusão
-- ✅ CRUD de campanhas, alocação/desalocação de equipes
-- ✅ Indicadores por campanha: receita rateada, custo estimado, margem, vendas e meta
-- ✅ Novas telas: Clientes, Contratos, Campanhas, Equipes e Produtividade
-- ✅ Sidebar agrupada por área, com filtro de permissões por rota
-- ✅ Dashboard sem métricas fixas: headcount, receita contratada, margem e resumo da operação vêm das APIs
-- ✅ Itens de menu e ações alinhados às regras `@PreAuthorize` do backend
-- ✅ Custo por campanha com encargos, FGTS, provisões de 13º/férias e benefícios da empresa, com alíquotas configuráveis
-- ⏳ Pendente: integração com discador/PABX para TMA, TME e nível de serviço
-
-## 🔒 Segurança
-
-- Autenticação via JWT com refresh token
-- Autorização baseada em roles (RBAC)
-- Criptografia de dados sensíveis (Jasypt)
-- Auditoria de operações críticas
-- Validação de entrada em todas as APIs
-
-## 📊 Requisitos Não-Funcionais
-
-- **Performance**: APIs respondem em < 500ms (95% dos casos)
-- **Concorrência**: Suporta até 50 usuários simultâneos por módulo
-- **Disponibilidade**: 99% uptime (horário comercial)
-- **Backup**: Diário com retenção de 30 dias
-
-## 👥 Contribuindo
-
-1. Crie uma branch para sua feature (`git checkout -b feature/nova-feature`)
-2. Commit suas mudanças (`git commit -m 'Adiciona nova feature'`)
-3. Push para a branch (`git push origin feature/nova-feature`)
-4. Abra um Pull Request
-
-## 📝 Licença
-
-Este projeto é proprietário e confidencial.
-
-## 📧 Contato
-
-Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
-
-## 🔧 Recursos Implementados
-
-### Módulo RH ✅
-- **Funcionários**: CRUD completo com 45+ campos de cadastro
-  - 📋 Informações Pessoais: Nome, CPF, RG, Data Nascimento, Estado Civil, Gênero, Deficiência
-  - 📞 Contato: Email, Telefones, Endereço Completo (Rua, Número, Bairro, Cidade, Estado, CEP)
-  - 📄 Documentação: PIS, CTPS, Título Eleitor, Reservista, CNH, Escolaridade
-  - 💳 Dados Bancários: Banco, Agência, Conta, Tipo Conta, Chave PIX
-  - 📋 Contrato: Data Admissão, Cargo, Departamento, Salário, Tipo Contrato, Horário, Supervisor
-  - 🚨 Contato Emergência: Nome, Parentesco, Telefone
-  - ✏️ **Edição Completa**: Editar todos os dados do funcionário
-  - 👁️ **Modal de Detalhes**: Clique no nome para visualizar informações completas
-  - 🗑️ **Exclusão**: Remover funcionários com confirmação
-- **Departamentos/Cargos**: Estrutura organizacional com CRUD completo
-- **Admissão/Demissão**: Fluxos completos com cálculos rescisórios
-- **Documentos**: Upload, download, controle de validade com CRUD
-- **Escalas**: Configuração 6x1, 12x36, comercial, plantões com CRUD
-- **Ponto**: Registro de entrada/saída, cálculo de horas extras
-- **Férias**: Solicitação, aprovação, controle de períodos
-- **Afastamentos**: Tipos variados, controle de períodos
-- **Dashboard**: Indicadores em tempo real com navegação completa
-
-### Módulo Financeiro ✅
-- **Contas a Pagar**: Gestão completa com status e vencimentos
-- **Contas a Receber**: Controle de recebíveis e carteira
-- **Folha de Pagamento**: Cálculo CLT (INSS, IRRF, FGTS)
-- **Contracheques**: Geração em PDF com JasperReports
-- **Comissões**: Sistema completo com gamificação e rankings
-- **Dashboard Financeiro**: Widgets em tempo real e KPIs
-- **Relatórios Gerenciais**: Análises e exportações
-
-### Módulo Operação e Comercial ✅
-- **Clientes**: cadastro de empresas contratantes, com CNPJ único e status
-- **Contratos**: valor mensal, vigência, modelo de cobrança, SLA e status
-- **Campanhas**: vínculo com contrato, meta mensal, status e período
-- **Equipes**: alocação em campanhas com data de início/fim
-- **Indicadores por campanha**: receita rateada, custo estimado, margem, vendas e atingimento de meta
-- **Vendas vinculadas**: venda pode ser associada a uma campanha ativa
-- **Produtividade**: tela dedicada, com aviso explícito de que métricas de telefonia não são estimadas
-
-### Módulo Testes 🚧 (em andamento)
-- **Testes unitários backend**: JUnit 5 + Mockito — cálculo de rescisão, regras de comissão, JWT provider e resumo da operação (`src/test/java`)
-- **Testes frontend**: Vitest + React Testing Library — Clientes, Contratos, Campanhas, Equipes e Produtividade
-- ⏳ Pendente: testes de integração com Testcontainers, ampliação da cobertura frontend, meta de cobertura > 70%
-- ~~Deploy / sistema completo de implantação~~ (não realizado — Dockerfile da app e CI ausentes)
-
-### Frontend Moderno ✅ (parcial)
-- **React 19 + TypeScript**: Interface moderna e type-safe
-- **Shadcn/UI + Tailwind**: Design system profissional
-- **Navegação Completa**: Sidebar funcional com routing (inclui Documentos, Avaliações, Mural, Benefícios, Ponto, Escalas, Admissão/Demissão, Comissões e Relatórios)
-- **Dashboards Inteligentes**: Indicadores reais via `/rh/dashboard/indicadores`
-- **Simulador de Comissão e Apuração Mensal**: tela Comissoes.tsx integrada ao backend
-- **Central de Relatórios**: exportação CSV e PDF (provisões, turnover/absenteísmo, DRE)
-- **Modais Interativos**: Popup de detalhes dos funcionários
-- **Formulários Avançados**: validação com Zod + React Hook Form
-- ❌ Não implementados: Gamificação/Kanban de admissão completo, Gantt drag-and-drop de escalas (versão atual é grade semanal), acesso externo "multi-dispositivo" como produto
-
-### Funcionalidades Técnicas ✅
-- **Autenticação**: JWT com refresh token
-- **Autorização**: RBAC com roles (ADMIN, RH, FINANCEIRO, etc.)
-- **Segurança**: Jasypt para dados sensíveis
-- **Cache**: Redis para performance (uso atual: `@Cacheable` em parâmetros de sistema)
-- **Mensageria**: RabbitMQ **removido** na Fase 5 (dependência amqp e serviço do compose eliminados — não havia produtor/consumidor; readicionar quando houver NotificationService assíncrono)
-- **Agendamento**: Tarefas automáticas com @Scheduled
-- **Relatórios**: JasperReports para PDFs
-- **Documentação**: OpenAPI/Swagger integrado
-
----
-
 ## 🌐 Acesso ao Sistema
 
 ### 📋 Resumo de Acesso (desenvolvimento local)
@@ -509,27 +281,18 @@ Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
 
 ---
 
-## ⚠️ Pendências Conhecidas (Fase 5 e backlog)
+## 👥 Contribuindo
 
-1. ~~**CI/CD e Docker**~~: concluído — Dockerfiles backend/frontend, serviços no compose e pipeline GitHub Actions.
-2. **Testes**: 41 testes backend (incluindo Testcontainers + fluxo vertical) e 26 testes frontend. Cobertura ainda abaixo da meta de 70%; faltam holerite, rescisão e formulários de admissão/demissão no FE. O gate do JaCoCo está em 20% e deve subir gradualmente.
-3. **Qualidade estática**: PMD, Checkstyle e SpotBugs rodam no `verify` em modo gradual (relatórios sem quebrar o build). Ainda há violações a zerar antes de ligar `fail-on-violation`.
-4. ~~**Dead code**~~: `test.py` e `auth-design-placeholder.ipynb` removidos.
-5. ~~**RabbitMQ**~~: decisão tomada na Fase 5 — **removido** (sem producer/consumer no código).
-6. **Placeholders restantes**: alguns indicadores de analytics ainda estimados.
-7. **Backlog call center**: WebSocket (metas/documentos a vencer), pausas NR-17, exportação AFD/AFDT (Portaria 671), vinculação em lote de escalas, conclusão do módulo de avaliação de desempenho.
-8. **Telefonia**: TMA, TME, nível de serviço e aderência à escala dependem de integração com discador/PABX ou importação de arquivos; não há dados reais nem estimativas fabricadas.
-9. **Margem contábil**: o custo por campanha inclui salário base, encargos, FGTS, provisões de 13º/férias e benefícios com valor empresa, com alíquotas configuráveis. Ainda é uma estimativa gerencial; para fechamento contábil, usar a DRE.
-10. ~~**Migrations x Hibernate**~~: resolvido - o perfil base agora usa Flyway + `ddl-auto: validate`, validado pelo `FlywaySchemaIntegrationTest` em banco vazio. O schema tem 17 migrations históricas (V1–V9 e V12–V19; V10/V11 nunca existiram) mais a V20.
-11. ~~**docs/ROADMAP.md**~~: reconciliado com o status real em 20/10/2026.
-12. **Segredos no histórico**: `.env`, binários e logs saíram do HEAD, mas continuam no histórico do Git; a limpeza exige `git filter-repo` + force-push (não executada).
-13. **LGPD**: criptografia de colunas e mascaramento de CPF/conta nas respostas ainda pendentes - ver `docs/LGPD.md`.
-14. **Spring Boot 4**: o projeto está na 3.5.5 (última linha 3.x); a migração para 4.x (Spring Security 7, Jackson 3, Testcontainers 2) é o próximo passo estrutural quando a base de testes crescer.
+1. Crie uma branch para sua feature (`git checkout -b feature/nova-feature`)
+2. Commit suas mudanças (`git commit -m 'Adiciona nova feature'`)
+3. Push para a branch (`git push origin feature/nova-feature`)
+4. Abra um Pull Request
 
----
+## 📝 Licença
 
-**Versão**: 1.0.0-SNAPSHOT  
-**Última atualização**: Outubro 2026  
-**Status**: Fases 1–4 e 6 concluídas ✅ | Fase 5 em andamento 🚧 (segurança P0/P1, testes backend com Testcontainers, fluxo vertical de Operação e 26 testes frontend entregues; pendentes: ampliação da cobertura frontend/backend, zeragem de violações estáticas e integração de telefonia).
+Este projeto é proprietário e confidencial.
 
-**Acesso**: Local (Vite na porta 3007) — deploy externo ainda não configurado.
+## 📧 Contato
+
+Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
+

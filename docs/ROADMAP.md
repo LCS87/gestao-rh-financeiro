@@ -78,3 +78,75 @@
 3. Ligar fail-on-violation do PMD/SpotBugs/Checkstyle apos zerar violacoes criticas
 4. ~~Decidir destino do RabbitMQ~~ — decidido: removido (Fase 5); readicionar apenas com NotificationService real
 5. Implementar WebSocket + NR-17 + AFD como proxima release funcional
+
+---
+
+> Extraido do README em 19/12/2026.
+
+## 🗺️ Roadmap
+
+### Fase 1: Fundação e Módulo RH Básico (Semanas 1-8) ✅
+- ✅ Setup do projeto e configuração do ambiente
+- ✅ Autenticação e autorização (JWT + roles)
+- ✅ CRUD de funcionários, departamentos, cargos e equipes
+- ✅ Módulo de admissão e demissão (fluxos e cálculo básico de rescisão)
+- ✅ Gestão de documentos (upload/download, validade, alertas a vencer/vencidos)
+- ✅ **Frontend React** (login, dashboard, CRUDs, layout responsivo)
+
+### Fase 2: Controle de Ponto e Escala (Semanas 9-16) ✅
+- ✅ Modelagem de escalas de trabalho (6x1, 12x36, comercial, plantões)
+- ✅ CRUD de escalas e vinculação a funcionários
+- ✅ Entidade RegistroPonto (entrada, saída, intervalo)
+- ✅ API para bater ponto e listar registros por período
+- ✅ Service para totalizar horas normais e extras
+- ✅ Regras CLT (44h semanais, 50% extra)
+- ✅ Entidades: Ferias, Afastamento
+- ✅ Fluxo de solicitação e aprovação
+- ✅ Dashboard de RH (headcount, turnover, documentos vencendo)
+- ✅ Gráficos e cards no frontend
+
+### Fase 3: Módulo Financeiro e Folha (Semanas 17-24) ✅
+- ✅ Entidades ContaPagar e ContaReceber
+- ✅ CRUD de contas com status e vencimentos
+- ✅ Cálculo da folha de pagamento (CLT completa)
+- ✅ Cálculo automático de INSS, IRRF, FGTS
+- ✅ Gestão de proventos e descontos variáveis
+- ✅ Geração de contracheques em PDF (JasperReports)
+- ✅ Agendamento automático da folha (@Scheduled)
+- ✅ Processamento: CRIAÇÃO → PROCESSAMENTO → PAGAMENTO
+- ✅ Validação de duplicatas por funcionário/mês
+
+### Fase 4: Comissões, Vendas e Dashboards Reais (Semanas 25-32) ✅
+- ✅ Entidade e Módulo Vendas (Back-end base)
+- ✅ Integração de Dados Reais nos Gráficos (Dashboard e Tela Vendas)
+- ✅ Endpoints analíticos (Resumo Mensal e Ranking Diário)
+- ✅ Configuração de Metas (Ex: Meta Diária de 1400)
+- ✅ Substituição dos Mocks Recharts para `TanStack Query`
+
+### Fase 5: Módulo de Auditoria, Configurações e Implantação (Semanas 33-36) 🚧
+- ✅ Entidade e Tabela `ParametroSistema` (Chaves Dinâmicas)
+- ✅ Injeção Dinâmica da `META_VENDAS_DIARIA` em Tela de Vendas
+- ✅ Injeção de Interceptador AOP (`@Audited`) nas Rotas de Delete e Criar
+- ✅ Painel de **Settings.tsx** (Usuários, Auditoria de Logs Seguros, e Parâmetros Front-End)
+- ✅ Segurança P0/P1: CORS restrito, Actuator/Swagger protegidos, secrets obrigatórios (JWT/Jasypt), refresh token validado, seed endurecido
+- ✅ Testes unitários backend (JUnit 5 + Mockito): cálculo de rescisão, regras de comissão, JWT provider e resumo da operação
+- ✅ Integração real com Testcontainers: Flyway V1–V20 + `ddl-auto=validate` e fluxo vertical completo da operação
+- ✅ Vitest + React Testing Library no frontend: 26 testes cobrindo Clientes, Contratos, Campanhas, Equipes, Produtividade e Comissões
+- ✅ Dockerfiles backend/frontend, `docker-compose` e CI GitHub Actions (`mvn verify`, lint/typecheck/Vitest/build e Docker build)
+- ✅ PMD, Checkstyle e SpotBugs reativados no `verify` em modo gradual (relatórios sem quebrar o build)
+- ⏳ Pendente: ampliar cobertura frontend, elevar a meta JaCoCo e ligar `fail-on-violation` após zerar as violações críticas
+- ~~Testes com usuários reais finalizados~~ (não confirmado — cobertura ainda parcial)
+
+### Fase 6: Operação, Clientes e Contratos ✅
+- ✅ Modelo comercial `Cliente → Contrato → Campanha → EquipeCampanha`
+- ✅ Vínculo opcional de vendas a campanhas (`vendas.campanha_id`)
+- ✅ CRUD de clientes e contratos com validação e bloqueio de exclusão
+- ✅ CRUD de campanhas, alocação/desalocação de equipes
+- ✅ Indicadores por campanha: receita rateada, custo estimado, margem, vendas e meta
+- ✅ Novas telas: Clientes, Contratos, Campanhas, Equipes e Produtividade
+- ✅ Sidebar agrupada por área, com filtro de permissões por rota
+- ✅ Dashboard sem métricas fixas: headcount, receita contratada, margem e resumo da operação vêm das APIs
+- ✅ Itens de menu e ações alinhados às regras `@PreAuthorize` do backend
+- ✅ Custo por campanha com encargos, FGTS, provisões de 13º/férias e benefícios da empresa, com alíquotas configuráveis
+- ⏳ Pendente: integração com discador/PABX para TMA, TME e nível de serviço
+

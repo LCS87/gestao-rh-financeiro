@@ -1,0 +1,12 @@
+# Regras padrão do gitleaks + allowlist para placeholders conhecidos.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders de exemplo, defaults de desenvolvimento e fixtures de teste"
+paths = [
+  '''\.env\.example$''',
+  '''src/main/resources/application(-dev|-prod)?\.yml$''',
+  '''src/test/''',
+  '''docker-compose\.yml$''',
+]

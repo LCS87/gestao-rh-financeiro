@@ -6,7 +6,7 @@ RUN mvn -q dependency:go-offline || true
 COPY src ./src
 RUN mvn -q package -DskipTests
 
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 COPY --from=build /app/target/gestao-rh-financeiro-*.jar app.jar
 EXPOSE 8080

@@ -47,7 +47,7 @@ Dentro de cada package, a organização segue camadas **API (Controller) → App
 - **Spring Data JPA + Hibernate**
 - **PostgreSQL 15** (docker-compose: porta 5432, banco `gestao_rh_financeiro`)
 - **Redis 7** (declarado; uso atual limitado a `@Cacheable` em parâmetros)
-- **Flyway** (V1-V19; habilitado nos perfis `dev` e `prod`, desabilitado no perfil base)
+- **Flyway** (V1–V9, V12–V19 e V20; habilitado em todos os perfis, com `ddl-auto=validate`)
 - **JasperReports** (Relatórios PDF e contracheque)
 - **SpringDoc OpenAPI** (Documentação API)
 
@@ -106,7 +106,7 @@ SPRING_PROFILES_ACTIVE=dev
 
 4. **Execute as migrações do banco**
 
-As migrações são executadas automaticamente via Flyway na inicialização, de **V1 até V19** (inclui a V18, que cria clientes, contratos, campanhas e a alocação de equipes, e a V19, que cria as tabelas financeiras/relatórios ausentes em instalações limpas e alinha tipos de percentual). A V15 foi ajustada para criar as FKs de avaliação somente depois da tabela `formularios_avaliacao`, permitindo instalação limpa em banco vazio.
+As migrações são executadas automaticamente via Flyway na inicialização, de **V1 até V20** (a numeração tem buracos: V10 e V11 nunca existiram; são 17 migrations até a V19 mais a V20, de parâmetros legais da folha). Inclui a V18, que cria clientes, contratos, campanhas e a alocação de equipes, e a V19, que cria as tabelas financeiras/relatórios ausentes em instalações limpas e alinha tipos de percentual. A V15 foi ajustada para criar as FKs de avaliação somente depois da tabela `formularios_avaliacao`, permitindo instalação limpa em banco vazio.
 
 5. **Execute o backend**
 
@@ -271,8 +271,8 @@ mvn test
 
 A suíte atual cobre:
 
-- **30 testes JUnit 5** (unitários + integração).
-- **`FlywaySchemaIntegrationTest`**: sobe Postgres 15 via Testcontainers, aplica as migrações Flyway V1–V19 e valida todo o mapeamento JPA com `ddl-auto=validate`.
+- **41 testes JUnit 5** (unitários + integração).
+- **`FlywaySchemaIntegrationTest`**: sobe Postgres 15 via Testcontainers, aplica as migrações Flyway V1–V20 e valida todo o mapeamento JPA com `ddl-auto=validate`.
 - **`OperacaoVerticalIntegrationTest`**: exercita o fluxo real via MockMvc e JWT: cliente → contrato → campanha → equipe → funcionário → alocação → venda → `/operacao/resumo` e `/operacao/indicadores`.
 - Testes de rescisão, regras de comissão, JWT e cálculo de margem operacional.
 
@@ -369,7 +369,7 @@ gestao-rh-financeiro/
 - ✅ Painel de **Settings.tsx** (Usuários, Auditoria de Logs Seguros, e Parâmetros Front-End)
 - ✅ Segurança P0/P1: CORS restrito, Actuator/Swagger protegidos, secrets obrigatórios (JWT/Jasypt), refresh token validado, seed endurecido
 - ✅ Testes unitários backend (JUnit 5 + Mockito): cálculo de rescisão, regras de comissão, JWT provider e resumo da operação
-- ✅ Integração real com Testcontainers: Flyway V1–V19 + `ddl-auto=validate` e fluxo vertical completo da operação
+- ✅ Integração real com Testcontainers: Flyway V1–V20 + `ddl-auto=validate` e fluxo vertical completo da operação
 - ✅ Vitest + React Testing Library no frontend: 26 testes cobrindo Clientes, Contratos, Campanhas, Equipes, Produtividade e Comissões
 - ✅ Dockerfiles backend/frontend, `docker-compose` e CI GitHub Actions (`mvn verify`, lint/typecheck/Vitest/build e Docker build)
 - ✅ PMD, Checkstyle e SpotBugs reativados no `verify` em modo gradual (relatórios sem quebrar o build)
@@ -512,7 +512,7 @@ Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
 ## ⚠️ Pendências Conhecidas (Fase 5 e backlog)
 
 1. ~~**CI/CD e Docker**~~: concluído — Dockerfiles backend/frontend, serviços no compose e pipeline GitHub Actions.
-2. **Testes**: 30 testes backend (incluindo Testcontainers + fluxo vertical) e 26 testes frontend. Cobertura ainda abaixo da meta de 70%; faltam holerite, rescisão e formulários de admissão/demissão no FE.
+2. **Testes**: 41 testes backend (incluindo Testcontainers + fluxo vertical) e 26 testes frontend. Cobertura ainda abaixo da meta de 70%; faltam holerite, rescisão e formulários de admissão/demissão no FE. O gate do JaCoCo está em 20% e deve subir gradualmente.
 3. **Qualidade estática**: PMD, Checkstyle e SpotBugs rodam no `verify` em modo gradual (relatórios sem quebrar o build). Ainda há violações a zerar antes de ligar `fail-on-violation`.
 4. ~~**Dead code**~~: `test.py` e `auth-design-placeholder.ipynb` removidos.
 5. ~~**RabbitMQ**~~: decisão tomada na Fase 5 — **removido** (sem producer/consumer no código).
@@ -520,8 +520,10 @@ Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
 7. **Backlog call center**: WebSocket (metas/documentos a vencer), pausas NR-17, exportação AFD/AFDT (Portaria 671), vinculação em lote de escalas, conclusão do módulo de avaliação de desempenho.
 8. **Telefonia**: TMA, TME, nível de serviço e aderência à escala dependem de integração com discador/PABX ou importação de arquivos; não há dados reais nem estimativas fabricadas.
 9. **Margem contábil**: o custo por campanha inclui salário base, encargos, FGTS, provisões de 13º/férias e benefícios com valor empresa, com alíquotas configuráveis. Ainda é uma estimativa gerencial; para fechamento contábil, usar a DRE.
-10. **Migrations x Hibernate**: o perfil base usa `ddl-auto: update`; as migrations V1–V19 cobrem o schema e os testes de integração rodam com Flyway + `validate`. O perfil base ainda não deve ser trocado para `validate` sem migration completa equivalente.
+10. ~~**Migrations x Hibernate**~~: resolvido - o perfil base agora usa Flyway + `ddl-auto: validate`, validado pelo `FlywaySchemaIntegrationTest` em banco vazio. O schema tem 17 migrations históricas (V1–V9 e V12–V19; V10/V11 nunca existiram) mais a V20.
 11. ~~**docs/ROADMAP.md**~~: reconciliado com o status real em 20/10/2026.
+12. **Segredos no histórico**: `.env`, binários e logs saíram do HEAD, mas continuam no histórico do Git; a limpeza exige `git filter-repo` + force-push (não executada).
+13. **LGPD**: criptografia de colunas e mascaramento de CPF/conta nas respostas ainda pendentes - ver `docs/LGPD.md`.
 
 ---
 

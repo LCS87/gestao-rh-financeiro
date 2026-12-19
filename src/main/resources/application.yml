@@ -19,7 +19,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
     show-sql: false
@@ -33,7 +33,7 @@ spring:
         order_updates: true
 
   flyway:
-    enabled: false
+    enabled: true
 
   cache:
     type: redis

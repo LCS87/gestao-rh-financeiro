@@ -16,6 +16,9 @@ frontend/build/
 .env
 .env.local
 .env.*.local
+*.exe
+*.zip
+logs/
 .vscode/
 .idea/
 *.swp

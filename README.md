@@ -42,7 +42,7 @@ Dentro de cada package, a organização segue camadas **API (Controller) → App
 
 ### Backend
 - **Java 17 LTS**
-- **Spring Boot 3.1.x**
+- **Spring Boot 3.5.x**
 - **Spring Security + JWT** (com `@EnableMethodSecurity` / RBAC ativo)
 - **Spring Data JPA + Hibernate**
 - **PostgreSQL 15** (docker-compose: porta 5432, banco `gestao_rh_financeiro`)
@@ -524,6 +524,7 @@ Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
 11. ~~**docs/ROADMAP.md**~~: reconciliado com o status real em 20/10/2026.
 12. **Segredos no histórico**: `.env`, binários e logs saíram do HEAD, mas continuam no histórico do Git; a limpeza exige `git filter-repo` + force-push (não executada).
 13. **LGPD**: criptografia de colunas e mascaramento de CPF/conta nas respostas ainda pendentes - ver `docs/LGPD.md`.
+14. **Spring Boot 4**: o projeto está na 3.5.5 (última linha 3.x); a migração para 4.x (Spring Security 7, Jackson 3, Testcontainers 2) é o próximo passo estrutural quando a base de testes crescer.
 
 ---
 

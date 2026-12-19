@@ -33,7 +33,7 @@ Adotar arquitetura monolítica modular com comunicação assíncrona entre módu
 Necessidade de uma stack robusta, madura e com boa documentação para desenvolvimento ágil.
 
 **Decisão**:  
-Java 17 + Spring Boot 3.1.x + PostgreSQL 15
+Java 17 + Spring Boot 3.5.x + PostgreSQL 15
 
 **Consequências**:
 - ✅ Ecossistema maduro e estável

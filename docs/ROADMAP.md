@@ -5,7 +5,7 @@
 > Legenda: [x] implementado e verificado | [~] parcial | [ ] pendente
 
 ## Fase 1: Fundacao e Modulo RH Basico ✅ CONCLUIDA
-- [x] Spring Boot 3.1.5 / Java 17, estrutura modular por packages (core, modulorh, modulofinanceiro, modulo_comissoes, moduloanalytics, modulorelatorios)
+- [x] Spring Boot 3.5.5 / Java 17, estrutura modular por packages (core, modulorh, modulofinanceiro, modulo_comissoes, moduloanalytics, modulorelatorios)
 - [x] PostgreSQL + Flyway (V1-V19) alinhado ao docker-compose (5432/gestao_rh_financeiro)
 - [x] Spring Security + JWT (access/refresh), RBAC com @EnableMethodSecurity ativo
 - [x] CRUD funcionarios/departamentos/cargos/equipes/documentos

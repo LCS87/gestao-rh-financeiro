@@ -1,5 +1,6 @@
 package br.com.callcenter.modulorh.api;
 
+import br.com.callcenter.core.annotation.Audited;
 import br.com.callcenter.modulorh.api.dto.DocumentoDto;
 import br.com.callcenter.modulorh.application.DocumentoService;
 import br.com.callcenter.modulorh.domain.entity.Documento;
@@ -28,18 +29,21 @@ public class DocumentoController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    @Audited(acao = "READ", tabela = "documentos")
     public ResponseEntity<List<Documento>> listar() {
         return ResponseEntity.ok(documentoService.listarTodos());
     }
 
     @GetMapping("/funcionario/{funcionarioId}")
     @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR')")
+    @Audited(acao = "READ", tabela = "documentos")
     public ResponseEntity<List<Documento>> listarPorFuncionario(@PathVariable UUID funcionarioId) {
         return ResponseEntity.ok(documentoService.listarPorFuncionario(funcionarioId));
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR')")
+    @Audited(acao = "READ", tabela = "documentos")
     public ResponseEntity<Documento> buscarPorId(@PathVariable UUID id) {
         return ResponseEntity.ok(documentoService.buscarPorId(id));
     }
@@ -63,6 +67,7 @@ public class DocumentoController {
 
     @GetMapping("/{id}/download")
     @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR')")
+    @Audited(acao = "DOWNLOAD", tabela = "documentos")
     public ResponseEntity<byte[]> download(@PathVariable UUID id) {
         Documento documento = documentoService.buscarPorId(id);
         byte[] arquivo = documentoService.downloadDocumento(id);

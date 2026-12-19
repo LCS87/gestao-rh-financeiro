@@ -1,5 +1,6 @@
 package br.com.callcenter.core.exception;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.HashMap;
 import java.util.Map;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -21,19 +23,19 @@ public class GlobalExceptionHandler {
             String errorMessage = error.getDefaultMessage();
             errors.put(fieldName, errorMessage);
         });
-        System.out.println("❌ Erro de Validação de Input DTO: " + errors);
+        log.warn("Erro de validação de input DTO: {}", errors);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
     }
 
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
     public ResponseEntity<String> handleParsingException(Exception ex) {
-        System.out.println("❌ Erro de Parsing do Jackson (Data ou Enum inválido): " + ex.getMessage());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Erro de Formatação nas Datas, Enums ou Tipos.");
+        log.warn("Erro de parsing do JSON (data ou enum inválido): {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Erro de formatação nas datas, enums ou tipos.");
     }
-    
+
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<String> handleBusinessException(BusinessException ex) {
-        System.out.println("❌ Erro de Negócio: " + ex.getMessage());
+        log.warn("Erro de negócio: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
     }
 
@@ -48,15 +50,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<String> handleDataIntegrityViolation(
             org.springframework.dao.DataIntegrityViolationException ex
     ) {
-        System.out.println("❌ Violação de integridade: " + ex.getMostSpecificCause().getMessage());
+        log.warn("Violação de integridade: {}", ex.getMostSpecificCause().getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body("Não foi possível concluir a operação: existem registros vinculados ou dados duplicados.");
     }
-    
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<String> handleGenericException(Exception ex) {
-        System.out.println("❌ Erro Genérico Servidor 500: " + ex.getMessage());
-        ex.printStackTrace();
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ex.getMessage());
+        log.error("Erro genérico no servidor", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Erro interno. Tente novamente ou contate o suporte.");
     }
 }

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ConfirmProvider } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -6,30 +7,53 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { ToastProvider } from './components/Toast';
 import { AuthProvider } from './contexts/AuthContext';
 import { QueryProvider } from './hooks/useApi';
-import { AdmissoesDemissoes } from './pages/AdmissoesDemissoes';
-import Avaliacoes from './pages/Avaliacoes';
-import Beneficios from './pages/Beneficios';
-import { Escalas } from './pages/Escalas';
-import Cargos from './pages/Cargos';
-import Campanhas from './pages/Campanhas';
-import Clientes from './pages/Clientes';
-import Contratos from './pages/Contratos';
-import DashboardPage from './pages/Dashboard';
-import Departamentos from './pages/Departamentos';
-import Documentos from './pages/Documentos';
-import Equipes from './pages/Equipes';
-import { Ferias } from './pages/Ferias';
-import { FluxoCaixa } from './pages/FluxoCaixa';
-import { FuncionariosPage } from './pages/Funcionarios';
-import { Holerites } from './pages/Holerites';
-import { LoginPage } from './pages/LoginPage';
-import Mural from './pages/Mural';
-import { Ponto } from './pages/Ponto';
-import { Comissoes } from './pages/Comissoes';
-import Produtividade from './pages/Produtividade';
-import { Relatorios } from './pages/Relatorios';
-import SettingsPage from './pages/Settings';
-import { VendasPage } from './pages/Vendas';
+
+const AdmissoesDemissoes = lazy(() =>
+  import('./pages/AdmissoesDemissoes').then((m) => ({ default: m.AdmissoesDemissoes })),
+);
+const Avaliacoes = lazy(() => import('./pages/Avaliacoes'));
+const Beneficios = lazy(() => import('./pages/Beneficios'));
+const Escalas = lazy(() =>
+  import('./pages/Escalas').then((m) => ({ default: m.Escalas })),
+);
+const Cargos = lazy(() => import('./pages/Cargos'));
+const Campanhas = lazy(() => import('./pages/Campanhas'));
+const Clientes = lazy(() => import('./pages/Clientes'));
+const Contratos = lazy(() => import('./pages/Contratos'));
+const DashboardPage = lazy(() => import('./pages/Dashboard'));
+const Departamentos = lazy(() => import('./pages/Departamentos'));
+const Documentos = lazy(() => import('./pages/Documentos'));
+const Equipes = lazy(() => import('./pages/Equipes'));
+const Ferias = lazy(() =>
+  import('./pages/Ferias').then((m) => ({ default: m.Ferias })),
+);
+const FluxoCaixa = lazy(() =>
+  import('./pages/FluxoCaixa').then((m) => ({ default: m.FluxoCaixa })),
+);
+const FuncionariosPage = lazy(() =>
+  import('./pages/Funcionarios').then((m) => ({ default: m.FuncionariosPage })),
+);
+const Holerites = lazy(() =>
+  import('./pages/Holerites').then((m) => ({ default: m.Holerites })),
+);
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const Mural = lazy(() => import('./pages/Mural'));
+const Ponto = lazy(() =>
+  import('./pages/Ponto').then((m) => ({ default: m.Ponto })),
+);
+const Comissoes = lazy(() =>
+  import('./pages/Comissoes').then((m) => ({ default: m.Comissoes })),
+);
+const Produtividade = lazy(() => import('./pages/Produtividade'));
+const Relatorios = lazy(() =>
+  import('./pages/Relatorios').then((m) => ({ default: m.Relatorios })),
+);
+const SettingsPage = lazy(() => import('./pages/Settings'));
+const VendasPage = lazy(() =>
+  import('./pages/Vendas').then((m) => ({ default: m.VendasPage })),
+);
 
 function App() {
   return (
@@ -38,7 +62,8 @@ function App() {
         <AuthProvider>
           <ToastProvider>
             <ConfirmProvider>
-              <Routes>
+              <Suspense fallback={<div className="p-8 text-slate-400">Carregando...</div>}>
+                <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/" element={<Navigate to="/dashboard" replace />} />
                 <Route
@@ -286,7 +311,8 @@ function App() {
                   }
                 />
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />
-              </Routes>
+                </Routes>
+              </Suspense>
             </ConfirmProvider>
           </ToastProvider>
         </AuthProvider>

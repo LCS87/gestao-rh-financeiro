@@ -13,6 +13,8 @@ import br.com.callcenter.modulorh.infrastructure.repository.DepartamentoReposito
 import br.com.callcenter.modulorh.infrastructure.repository.FuncionarioRepository;
 import br.com.callcenter.modulorh.infrastructure.repository.VendaRepository;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +33,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class VendaService {
+
+    private static final Logger log = LoggerFactory.getLogger(VendaService.class);
 
     private final VendaRepository vendaRepository;
     private final FuncionarioRepository funcionarioRepository;
@@ -171,7 +175,9 @@ public class VendaService {
                 if (dbDateStr.length() > 10) dbDateStr = dbDateStr.substring(0, 10);
                 BigDecimal total = new BigDecimal(String.valueOf(row[1]));
                 vendasPorDia.put(dbDateStr, total);
-            } catch (Exception e) {}
+            } catch (Exception e) {
+                log.warn("Falha ao processar ponto do histórico de vendas: {}", e.getMessage());
+            }
         }
         
         // Preencher buracos para os últimos 'dias' dias (ordem cronológica)

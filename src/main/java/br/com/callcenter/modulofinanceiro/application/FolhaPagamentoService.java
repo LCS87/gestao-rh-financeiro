@@ -8,7 +8,10 @@ import br.com.callcenter.modulofinanceiro.infrastructure.repository.FolhaPagamen
 import br.com.callcenter.modulorh.infrastructure.repository.FuncionarioRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -26,15 +29,19 @@ public class FolhaPagamentoService {
     private final CalculoFolhaService calculoFolhaService;
     private final FuncionarioRepository funcionarioRepository;
     private final ComissaoService comissaoService;
+    private final TransactionTemplate transactionTemplate;
 
     public FolhaPagamentoService(FolhaPagamentoRepository folhaPagamentoRepository,
                                  CalculoFolhaService calculoFolhaService,
                                  FuncionarioRepository funcionarioRepository,
-                                 ComissaoService comissaoService) {
+                                 ComissaoService comissaoService,
+                                 PlatformTransactionManager txManager) {
         this.folhaPagamentoRepository = folhaPagamentoRepository;
         this.calculoFolhaService = calculoFolhaService;
         this.funcionarioRepository = funcionarioRepository;
         this.comissaoService = comissaoService;
+        this.transactionTemplate = new TransactionTemplate(txManager);
+        this.transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     public List<FolhaPagamento> listarTodas() {
@@ -76,15 +83,14 @@ public class FolhaPagamentoService {
 
     public void gerarFolhaEmLote(YearMonth anoMes) {
         String anoMesStr = anoMes.format(DateTimeFormatter.ofPattern("yyyy-MM"));
-        
-        // Pega todos os funcionários ativos (se a entidade não tiver flag status, vamos pegar todos)
-        // Aqui inferimos que há uma tabela de Fucionario via repositório.
+
         funcionarioRepository.findAll().forEach(f -> {
             if (!folhaPagamentoRepository.existsByFuncionarioIdAndAnoMes(f.getId(), anoMesStr)) {
                 try {
-                    criarFolhaFuncionario(f.getId(), anoMes);
-                } catch (Exception e) {
-                    log.error("Erro ao gerar folha para {}", f.getId(), e);
+                    transactionTemplate.executeWithoutResult(status -> criarFolhaFuncionario(f.getId(), anoMes));
+                } catch (RuntimeException e) {
+                    // Isolado por REQUIRES_NEW: falha de um funcionário não derruba o lote.
+                    log.error("Erro ao gerar folha para funcionarioId={}", f.getId(), e);
                 }
             }
         });

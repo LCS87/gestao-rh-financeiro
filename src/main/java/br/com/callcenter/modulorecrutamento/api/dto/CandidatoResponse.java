@@ -8,13 +8,15 @@ import java.util.UUID;
 
 public record CandidatoResponse(
         UUID id, String nome, String cpf, String email, String telefone, String cidade, String estado,
-        String linkedinUrl, String curriculoUrl, String fonte, String observacoes,
-        Boolean bancoTalentos, Boolean consentimentoLgpd, LocalDateTime consentimentoEm, LocalDate anonimizadoEm
+        String linkedinUrl, String curriculoUrl, String curriculoNome, String fonte, String observacoes,
+        Boolean bancoTalentos, Boolean consentimentoLgpd, LocalDateTime consentimentoEm,
+        String consentimentoOrigem, String consentimentoVersao, LocalDate anonimizadoEm
 ) {
     public static CandidatoResponse from(Candidato c) {
         return new CandidatoResponse(c.getId(), c.getNome(), c.getCpf(), c.getEmail(), c.getTelefone(),
-                c.getCidade(), c.getEstado(), c.getLinkedinUrl(), c.getCurriculoUrl(), c.getFonte(),
-                c.getObservacoes(), c.getBancoTalentos(), c.getConsentimentoLgpd(), c.getConsentimentoEm(),
+                c.getCidade(), c.getEstado(), c.getLinkedinUrl(), c.getCurriculoUrl(), c.getCurriculoNome(),
+                c.getFonte(), c.getObservacoes(), c.getBancoTalentos(), c.getConsentimentoLgpd(),
+                c.getConsentimentoEm(), c.getConsentimentoOrigem(), c.getConsentimentoVersao(),
                 c.getAnonimizadoEm());
     }
 }

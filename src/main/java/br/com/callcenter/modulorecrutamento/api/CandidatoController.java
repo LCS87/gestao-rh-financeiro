@@ -2,6 +2,7 @@ package br.com.callcenter.modulorecrutamento.api;
 
 import br.com.callcenter.modulorecrutamento.api.dto.CandidatoRequest;
 import br.com.callcenter.modulorecrutamento.api.dto.CandidatoResponse;
+import br.com.callcenter.modulorecrutamento.api.dto.ConsentimentoCandidatoRequest;
 import br.com.callcenter.modulorecrutamento.application.RecrutamentoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +12,13 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,8 +31,11 @@ public class CandidatoController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','RH')")
-    public ResponseEntity<List<CandidatoResponse>> listar(@RequestParam(required = false) Boolean bancoTalentos) {
-        return ResponseEntity.ok(service.listarCandidatos(bancoTalentos));
+    public ResponseEntity<List<CandidatoResponse>> listar(@RequestParam(required = false) Boolean bancoTalentos,
+                                                          @RequestParam(required = false) String q,
+                                                          @RequestParam(required = false) String cidade,
+                                                          @RequestParam(required = false) String fonte) {
+        return ResponseEntity.ok(service.listarCandidatos(bancoTalentos, q, cidade, fonte));
     }
 
     @GetMapping("/{id}")
@@ -59,5 +69,29 @@ public class CandidatoController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"candidatos.csv\"")
                 .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
                 .body(service.exportarCandidatosCsv());
+    }
+
+    @PostMapping("/{id}/consentimento")
+    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    public ResponseEntity<CandidatoResponse> registrarConsentimento(@PathVariable UUID id,
+                                                                    @Valid @RequestBody ConsentimentoCandidatoRequest request) {
+        return ResponseEntity.ok(service.registrarConsentimento(id, request));
+    }
+
+    @PostMapping(value = "/{id}/curriculo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    public ResponseEntity<CandidatoResponse> uploadCurriculo(@PathVariable UUID id,
+                                                             @RequestParam("arquivo") MultipartFile arquivo) {
+        try {
+            Path dir = Paths.get("./documentos/curriculos", id.toString());
+            Files.createDirectories(dir);
+            String nomeSeguro = arquivo.getOriginalFilename() == null ? "curriculo" : arquivo.getOriginalFilename().replaceAll("[^a-zA-Z0-9._-]", "_");
+            String nomeArquivo = UUID.randomUUID() + "_" + nomeSeguro;
+            Path destino = dir.resolve(nomeArquivo);
+            Files.copy(arquivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
+            return ResponseEntity.ok(service.registrarCurriculo(id, arquivo.getOriginalFilename(), destino.toString()));
+        } catch (IOException e) {
+            throw new RuntimeException("Erro ao salvar currículo: " + e.getMessage(), e);
+        }
     }
 }

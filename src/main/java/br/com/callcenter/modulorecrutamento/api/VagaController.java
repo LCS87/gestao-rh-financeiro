@@ -23,8 +23,9 @@ public class VagaController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','RH')")
-    public ResponseEntity<List<VagaResponse>> listar(@RequestParam(required = false) VagaStatus status) {
-        return ResponseEntity.ok(service.listarVagas(status));
+    public ResponseEntity<List<VagaResponse>> listar(@RequestParam(required = false) VagaStatus status,
+                                                    @RequestParam(required = false) String q) {
+        return ResponseEntity.ok(service.listarVagas(status, q));
     }
 
     @GetMapping("/{id}")

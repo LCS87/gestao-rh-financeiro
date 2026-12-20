@@ -51,9 +51,13 @@ public class RecrutamentoService {
     }
 
     @Transactional(readOnly = true)
-    public List<VagaResponse> listarVagas(VagaStatus status) {
+    public List<VagaResponse> listarVagas(VagaStatus status, String q) {
         List<Vaga> vagas = status == null ? vagaRepository.findAll() : vagaRepository.findByStatus(status);
-        return vagas.stream().map(VagaResponse::from).toList();
+        String filtro = texto(q);
+        return vagas.stream()
+                .filter(v -> filtro == null || contem(v.getTitulo(), filtro) || contem(v.getLocalidade(), filtro) || contem(v.getDescricao(), filtro))
+                .map(VagaResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -97,11 +101,19 @@ public class RecrutamentoService {
     }
 
     @Transactional(readOnly = true)
-    public List<CandidatoResponse> listarCandidatos(Boolean bancoTalentos) {
+    public List<CandidatoResponse> listarCandidatos(Boolean bancoTalentos, String q, String cidade, String fonte) {
         List<Candidato> lista = Boolean.TRUE.equals(bancoTalentos)
                 ? candidatoRepository.findByBancoTalentosTrue()
                 : candidatoRepository.findAll();
-        return lista.stream().map(CandidatoResponse::from).toList();
+        String fq = texto(q);
+        String fcidade = texto(cidade);
+        String ffonte = texto(fonte);
+        return lista.stream()
+                .filter(c -> fq == null || contem(c.getNome(), fq) || contem(c.getEmail(), fq) || contem(c.getTelefone(), fq))
+                .filter(c -> fcidade == null || contem(c.getCidade(), fcidade))
+                .filter(c -> ffonte == null || contem(c.getFonte(), ffonte))
+                .map(CandidatoResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -162,11 +174,14 @@ public class RecrutamentoService {
         c.setBancoTalentos(Boolean.TRUE.equals(req.bancoTalentos()));
         boolean consentimento = Boolean.TRUE.equals(req.consentimentoLgpd());
         c.setConsentimentoLgpd(consentimento);
-        if (consentimento && c.getConsentimentoEm() == null) {
-            c.setConsentimentoEm(LocalDateTime.now());
-        }
-        if (!consentimento) {
+        if (consentimento) {
+            if (c.getConsentimentoEm() == null) c.setConsentimentoEm(LocalDateTime.now());
+            c.setConsentimentoOrigem(texto(req.consentimentoOrigem()));
+            c.setConsentimentoVersao(texto(req.consentimentoVersao()));
+        } else {
             c.setConsentimentoEm(null);
+            c.setConsentimentoOrigem(null);
+            c.setConsentimentoVersao(null);
         }
     }
 
@@ -247,7 +262,7 @@ public class RecrutamentoService {
     }
 
     @Transactional(readOnly = true)
-    public List<CandidaturaResponse> listarCandidaturas(UUID vagaId, CandidaturaStatus status) {
+    public List<CandidaturaResponse> listarCandidaturas(UUID vagaId, CandidaturaStatus status, String q) {
         List<Candidatura> lista;
         if (vagaId != null) {
             lista = candidaturaRepository.findByVagaId(vagaId);
@@ -259,12 +274,16 @@ public class RecrutamentoService {
         if (status != null && vagaId != null) {
             lista = lista.stream().filter(c -> c.getStatus() == status).toList();
         }
-        return lista.stream().map(this::toCandidaturaResponse).toList();
+        String fq = texto(q);
+        return lista.stream()
+                .map(this::toCandidaturaResponse)
+                .filter(c -> fq == null || contem(c.candidatoNome(), fq) || contem(c.vagaTitulo(), fq) || contem(c.etapaAtual(), fq))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public Map<String, List<CandidaturaResponse>> kanbanPorVaga(UUID vagaId) {
-        List<CandidaturaResponse> candidaturas = listarCandidaturas(vagaId, null);
+        List<CandidaturaResponse> candidaturas = listarCandidaturas(vagaId, null, null);
         Map<String, List<CandidaturaResponse>> mapa = new LinkedHashMap<>();
         for (CandidaturaStatus st : CandidaturaStatus.values()) {
             mapa.put(st.name(), new ArrayList<>());
@@ -337,6 +356,72 @@ public class RecrutamentoService {
         if ((dto.getTelefoneCelular() == null || dto.getTelefoneCelular().isBlank()) && candidato.getTelefone() != null) dto.setTelefoneCelular(candidato.getTelefone());
         if ((dto.getCidade() == null || dto.getCidade().isBlank()) && candidato.getCidade() != null) dto.setCidade(candidato.getCidade());
         if ((dto.getEstado() == null || dto.getEstado().isBlank()) && candidato.getEstado() != null) dto.setEstado(candidato.getEstado());
+    }
+
+    @Transactional
+    public CandidaturaEtapaResponse atualizarEtapa(UUID candidaturaId, UUID etapaId, EtapaUpdateRequest req) {
+        Candidatura c = candidaturaRepository.findById(candidaturaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidatura n�o encontrada"));
+        CandidaturaEtapa etapa = candidaturaEtapaRepository.findById(etapaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Etapa n�o encontrada"));
+        if (!etapa.getCandidaturaId().equals(candidaturaId)) {
+            throw new BusinessException("Etapa n�o pertence � candidatura");
+        }
+        if (req.status() != null) etapa.setStatus(req.status());
+        if (req.resultado() != null) etapa.setResultado(texto(req.resultado()));
+        if (req.observacoes() != null) etapa.setObservacoes(texto(req.observacoes()));
+        if (req.responsavelId() != null) etapa.setResponsavelId(req.responsavelId());
+        if (req.status() == EtapaCandidaturaStatus.EM_ANDAMENTO && etapa.getDataInicio() == null) etapa.setDataInicio(LocalDateTime.now());
+        if ((req.status() == EtapaCandidaturaStatus.CONCLUIDA || req.status() == EtapaCandidaturaStatus.REPROVADA) && etapa.getDataFim() == null) {
+            etapa.setDataFim(LocalDateTime.now());
+        }
+        candidaturaEtapaRepository.save(etapa);
+        c.setEtapaAtual(etapa.getNome());
+        c.setDataUltimaMovimentacao(LocalDateTime.now());
+        candidaturaRepository.save(c);
+        return CandidaturaEtapaResponse.from(etapa);
+    }
+
+    @Transactional
+    public CandidaturaEtapaResponse adicionarEtapa(UUID candidaturaId, EtapaUpdateRequest req) {
+        candidaturaRepository.findById(candidaturaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidatura n�o encontrada"));
+        List<CandidaturaEtapa> existentes = candidaturaEtapaRepository.findByCandidaturaIdOrderByOrdemAsc(candidaturaId);
+        int ordem = existentes.stream().mapToInt(e -> e.getOrdem() == null ? 0 : e.getOrdem()).max().orElse(0) + 1;
+        CandidaturaEtapa etapa = new CandidaturaEtapa();
+        etapa.setCandidaturaId(candidaturaId);
+        etapa.setNome(req.nome() == null || req.nome().isBlank() ? "ETAPA_" + ordem : req.nome().trim().toUpperCase());
+        etapa.setOrdem(req.ordem() != null ? req.ordem() : ordem);
+        etapa.setStatus(req.status() == null ? EtapaCandidaturaStatus.PENDENTE : req.status());
+        etapa.setResultado(texto(req.resultado()));
+        etapa.setObservacoes(texto(req.observacoes()));
+        etapa.setResponsavelId(req.responsavelId());
+        return CandidaturaEtapaResponse.from(candidaturaEtapaRepository.save(etapa));
+    }
+
+    @Transactional
+    public CandidatoResponse registrarConsentimento(UUID candidatoId, ConsentimentoCandidatoRequest req) {
+        Candidato c = candidatoRepository.findById(candidatoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidato n�o encontrado"));
+        boolean consentimento = Boolean.TRUE.equals(req.consentimentoLgpd());
+        c.setConsentimentoLgpd(consentimento);
+        c.setConsentimentoOrigem(texto(req.origem()));
+        c.setConsentimentoVersao(texto(req.versao()));
+        c.setConsentimentoEm(consentimento ? LocalDateTime.now() : null);
+        if (!consentimento) {
+            c.setConsentimentoOrigem(texto(req.origem()));
+            c.setConsentimentoVersao(texto(req.versao()));
+        }
+        return CandidatoResponse.from(candidatoRepository.save(c));
+    }
+
+    @Transactional
+    public CandidatoResponse registrarCurriculo(UUID candidatoId, String nomeArquivo, String urlOuCaminho) {
+        Candidato c = candidatoRepository.findById(candidatoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidato n�o encontrado"));
+        c.setCurriculoNome(texto(nomeArquivo));
+        c.setCurriculoUrl(texto(urlOuCaminho));
+        return CandidatoResponse.from(candidatoRepository.save(c));
     }
 
     @Transactional(readOnly = true)
@@ -446,5 +531,9 @@ public class RecrutamentoService {
         if (v == null) return "";
         String s = String.valueOf(v).replace(";", ",").replace("\n", " ").replace("\r", " ");
         return s;
+    }
+
+    private boolean contem(String valor, String filtro) {
+        return valor != null && valor.toLowerCase().contains(filtro.toLowerCase());
     }
 }

@@ -27,8 +27,9 @@ public class CandidaturaController {
     @PreAuthorize("hasAnyRole('ADMIN','RH')")
     public ResponseEntity<List<CandidaturaResponse>> listar(
             @RequestParam(required = false) UUID vagaId,
-            @RequestParam(required = false) CandidaturaStatus status) {
-        return ResponseEntity.ok(service.listarCandidaturas(vagaId, status));
+            @RequestParam(required = false) CandidaturaStatus status,
+            @RequestParam(required = false) String q) {
+        return ResponseEntity.ok(service.listarCandidaturas(vagaId, status, q));
     }
 
     @GetMapping("/{id}")
@@ -76,5 +77,18 @@ public class CandidaturaController {
             @PathVariable UUID id,
             @Valid @RequestBody AdmitirCandidatoRequest request) {
         return ResponseEntity.ok(service.admitir(id, request));
+    }
+
+    @PostMapping("/{id}/etapas")
+    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    public ResponseEntity<CandidaturaEtapaResponse> adicionarEtapa(@PathVariable UUID id, @RequestBody EtapaUpdateRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.adicionarEtapa(id, request));
+    }
+
+    @PatchMapping("/{id}/etapas/{etapaId}")
+    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    public ResponseEntity<CandidaturaEtapaResponse> atualizarEtapa(@PathVariable UUID id, @PathVariable UUID etapaId,
+                                                                  @RequestBody EtapaUpdateRequest request) {
+        return ResponseEntity.ok(service.atualizarEtapa(id, etapaId, request));
     }
 }

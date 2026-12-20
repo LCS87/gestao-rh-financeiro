@@ -15,5 +15,7 @@ public record CandidatoRequest(
         @Size(max = 60) String fonte,
         String observacoes,
         Boolean bancoTalentos,
-        Boolean consentimentoLgpd
+        Boolean consentimentoLgpd,
+        @Size(max = 60) String consentimentoOrigem,
+        @Size(max = 60) String consentimentoVersao
 ) {}

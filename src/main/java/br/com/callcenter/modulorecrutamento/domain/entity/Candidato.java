@@ -63,6 +63,15 @@ public class Candidato {
     @Column(name = "consentimento_em")
     private LocalDateTime consentimentoEm;
 
+    @Column(name = "consentimento_origem", length = 60)
+    private String consentimentoOrigem;
+
+    @Column(name = "consentimento_versao", length = 60)
+    private String consentimentoVersao;
+
+    @Column(name = "curriculo_nome")
+    private String curriculoNome;
+
     @Column(name = "anonimizado_em")
     private LocalDate anonimizadoEm;
 

@@ -46,7 +46,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
             } catch (Exception ex) {
-                // Não quebra a requisição; apenas segue sem autenticação
+                // Nao quebra a requisicao; segue sem autenticacao.
+                logger.debug("Falha ao autenticar token JWT: " + ex.getMessage());
             }
         }
 

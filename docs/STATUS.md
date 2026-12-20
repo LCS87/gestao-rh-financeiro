@@ -75,7 +75,7 @@
 ## ⚠️ Pendências Conhecidas (Fase 5 e backlog)
 
 1. ~~**CI/CD e Docker**~~: concluído — Dockerfiles backend/frontend, serviços no compose e pipeline GitHub Actions.
-2. **Testes**: 101 classes de teste backend (+3 neste lote: DemissaoService, VendaService, DocumentoService) e 26 testes frontend. Cobertura backend 44,28% linhas / 7,81% branches (gate JaCoCo 42%/7%, meta 70%). Faltam holerite, rescisao e formularios de admissao/demissao no FE.
+2. **Testes**: 102 classes de teste backend (+1 neste lote: AvaliacaoDesempenhoService) e 26 testes frontend. Cobertura backend 45,69% linhas / 8,00% branches (gate JaCoCo 44%/7%, meta 70%). Faltam holerite, rescisao e formularios de admissao/demissao no FE.
 3. **Qualidade estatica**: PMD, Checkstyle e SpotBugs ativos no `verify` com fail-on-violation/failOnError=true. PMD usa `config/pmd/ruleset.xml` (escopo errorprone+multithreading) com exclusoes documentadas para regras deprecadas/ruidosas no legado (DataflowAnomalyAnalysis, AvoidDuplicateLiterals, AvoidLiteralsInIfCondition, UseConcurrentHashMap, NullAssignment). Corrigidos: dead store SpotBugs, UseLocaleWithCaseConversions, MissingSerialVersionUID, CloseResource e NOPMD pontual para reflexao Jasper.
 4. ~~**Dead code**~~: `test.py` e `auth-design-placeholder.ipynb` removidos.
 5. ~~**RabbitMQ**~~: decisão tomada na Fase 5 — **removido** (sem producer/consumer no código).

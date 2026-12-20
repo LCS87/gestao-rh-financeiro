@@ -199,7 +199,7 @@ Estado em 19/12/2026. Detalhes e histórico em [docs/STATUS.md](docs/STATUS.md).
 - **16 `catch (Exception)`** a revisar (destaque: `VendaService` tem catch vazio; `FolhaPagamentoService` captura exceção em fluxo transacional).
 - **Análise estática**: zerar violações de PMD/SpotBugs/Checkstyle e então ligar `fail-on-violation`.
 - **Módulos de expansão**: Módulo 1 (ATS/recrutamento) com fundação backend entregue (vagas, candidatos, candidaturas/kanban, entrevistas, indicadores, CSV, aprovação/admissão, filtros por busca, paginação (`/paginado`), template de etapas por vaga, gestão de etapas por candidatura, upload de currículo, trilha de consentimento LGPD com evidência, versionamento de anexos do candidato (hash/metadados) e retenção LGPD). Pendentes M1: UI frontend ATS, armazenamento externo (S3/compatível) e regras jurídicas avançadas de consentimento/termo.
-- **Módulo 2 (discadora/produtividade) — fundação iniciada**: V28/V29 + entidades locais (`discador_sessoes/pausas/chamadas`), mapeamento agente→funcionário, classificação NR-17 básica de pausas, adapter `MirrorDbClient` (HTTP, por API), endpoints `/telefonia/*` (consulta local, registro manual, sync, indicadores, vínculo de agente). **Bloqueio de contrato**: a API do MIRROR-DB ainda não expõe `login_history`/`work_break_history` (o sync retorna erro explícito de contrato pendente até exposição). Integração por API/adaptador, sem leitura direta do DB.
+- **Módulo 2 (discadora/produtividade) — fundação iniciada**: V28/V29 + entidades locais (`discador_sessoes/pausas/chamadas`), mapeamento agente→funcionário, classificação NR-17 básica de pausas, conciliação discador×ponto, adapter `MirrorDbClient` (HTTP, por API), endpoints `/telefonia/*` (consulta local, registro manual, sync, indicadores, vínculo de agente, conciliação). **Bloqueio de contrato**: a API do MIRROR-DB ainda não expõe `login_history`/`work_break_history` (o sync retorna erro explícito de contrato pendente até exposição). Integração por API/adaptador, sem leitura direta do DB.
 - M3 SST e M4 qualidade/treinamento ainda não iniciados.
 
 ### Operação e produto
@@ -308,6 +308,7 @@ Este projeto é proprietário e confidencial.
 ## 📧 Contato
 
 Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
+
 
 
 

@@ -2,6 +2,8 @@ package br.com.callcenter.modulotelefonia.application;
 import br.com.callcenter.modulotelefonia.api.dto.*;
 import br.com.callcenter.modulotelefonia.domain.entity.*;
 import br.com.callcenter.modulotelefonia.domain.repository.*;
+import br.com.callcenter.modulorh.domain.entity.RegistroPonto;
+import br.com.callcenter.modulorh.infrastructure.repository.RegistroPontoRepository;
 import lombok.RequiredArgsConstructor; import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service; import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets; import java.security.MessageDigest; import java.time.*; import java.util.*;
@@ -12,6 +14,7 @@ public class TelefoniaProdutividadeService {
     private final DiscadorPausaRepository pausaRepository;
     private final DiscadorChamadaRepository chamadaRepository;
     private final DiscadorAgenteFuncionarioRepository agenteFuncionarioRepository;
+    private final RegistroPontoRepository registroPontoRepository;
     private final MirrorDbClient mirrorDbClient;
 
     @Transactional(readOnly = true)
@@ -138,6 +141,49 @@ public class TelefoniaProdutividadeService {
         e.setCampanha(req.campanha()); e.setQualificacao(req.qualificacao());
         return toResp(chamadaRepository.save(e));
     }
+    @Transactional(readOnly = true)
+    public List<ConciliacaoPontoDiscadorResponse> conciliarPonto(UUID funcionarioId, LocalDate inicio, LocalDate fim) {
+        List<RegistroPonto> pontos = registroPontoRepository.findByFuncionarioIdAndDataBetweenOrderByData(funcionarioId, inicio, fim);
+        List<DiscadorAgenteFuncionario> vinculos = agenteFuncionarioRepository.findByFuncionarioIdAndAtivoTrue(funcionarioId);
+        Set<String> agentIds = new HashSet<>();
+        for (DiscadorAgenteFuncionario v : vinculos) agentIds.add(v.getAgentId());
+        LocalDateTime iniDt = inicio.atStartOfDay();
+        LocalDateTime fimDt = fim.plusDays(1).atStartOfDay().minusNanos(1);
+        List<DiscadorSessao> sessoes = sessaoRepository.findByLoginAtBetweenOrderByLoginAtDesc(iniDt, fimDt).stream()
+                .filter(s -> funcionarioId.equals(s.getFuncionarioId()) || (s.getAgentId() != null && agentIds.contains(s.getAgentId())))
+                .toList();
+        List<DiscadorPausa> pausas = pausaRepository.findByInicioAtBetweenOrderByInicioAtDesc(iniDt, fimDt).stream()
+                .filter(p -> funcionarioId.equals(p.getFuncionarioId()) || (p.getAgentId() != null && agentIds.contains(p.getAgentId())))
+                .toList();
+        List<DiscadorChamada> chamadas = chamadaRepository.findByInicioAtBetweenOrderByInicioAtDesc(iniDt, fimDt).stream()
+                .filter(c -> funcionarioId.equals(c.getFuncionarioId()) || (c.getAgentId() != null && agentIds.contains(c.getAgentId())))
+                .toList();
+
+        Map<LocalDate, List<DiscadorSessao>> sessoesPorDia = new HashMap<>();
+        for (DiscadorSessao s : sessoes) { LocalDate d = s.getLoginAt() != null ? s.getLoginAt().toLocalDate() : null; if (d != null) sessoesPorDia.computeIfAbsent(d, k -> new ArrayList<>()).add(s); }
+        Map<LocalDate, Long> pausaMinPorDia = new HashMap<>();
+        for (DiscadorPausa p : pausas) { LocalDate d = p.getInicioAt() != null ? p.getInicioAt().toLocalDate() : null; if (d != null) pausaMinPorDia.merge(d, (long) (p.getDuracaoSegundos() == null ? 0 : p.getDuracaoSegundos()) / 60, Long::sum); }
+        Map<LocalDate, Long> chamadasPorDia = new HashMap<>();
+        for (DiscadorChamada c : chamadas) { LocalDate d = c.getInicioAt() != null ? c.getInicioAt().toLocalDate() : null; if (d != null) chamadasPorDia.merge(d, 1L, Long::sum); }
+
+        List<ConciliacaoPontoDiscadorResponse> out = new ArrayList<>();
+        for (RegistroPonto p : pontos) {
+            List<DiscadorSessao> sDia = sessoesPorDia.getOrDefault(p.getData(), List.of());
+            LocalDateTime primeiroLogin = sDia.stream().map(DiscadorSessao::getLoginAt).filter(Objects::nonNull).min(Comparator.naturalOrder()).orElse(null);
+            LocalDateTime ultimoLogout = sDia.stream().map(DiscadorSessao::getLogoutAt).filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(null);
+            String obs;
+            if (sDia.isEmpty()) obs = "Sem sessão de discador para o dia com ponto registrado";
+            else if (p.getHoraEntrada() != null && primeiroLogin != null && primeiroLogin.toLocalTime().isAfter(p.getHoraEntrada().plusMinutes(10))) obs = "Login no discador após entrada no ponto (>10min)";
+            else obs = "OK";
+            String agentId = vinculos.isEmpty() ? null : vinculos.get(0).getAgentId();
+            out.add(new ConciliacaoPontoDiscadorResponse(funcionarioId, agentId, p.getData(), primeiroLogin, ultimoLogout,
+                    p.getHoraEntrada() != null ? p.getHoraEntrada().toString() : null,
+                    p.getHoraSaida() != null ? p.getHoraSaida().toString() : null,
+                    pausaMinPorDia.getOrDefault(p.getData(), 0L), chamadasPorDia.getOrDefault(p.getData(), 0L), obs));
+        }
+        return out;
+    }
+
     @Transactional
     public DiscadorAgenteFuncionarioResponse vincularAgente(DiscadorAgenteFuncionarioRequest req) {
         DiscadorAgenteFuncionario e = agenteFuncionarioRepository.findBySourceAndAgentId(req.source() == null ? "MIRROR_DB" : req.source(), req.agentId()).orElse(null);

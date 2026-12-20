@@ -91,4 +91,13 @@ public class TelefoniaProdutividadeController {
     public ResponseEntity<DiscadorAgenteFuncionarioResponse> vincularAgente(@RequestBody DiscadorAgenteFuncionarioRequest request) {
         return ResponseEntity.ok(service.vincularAgente(request));
     }
+
+    @GetMapping("/conciliacao-ponto")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
+    public ResponseEntity<List<ConciliacaoPontoDiscadorResponse>> conciliarPonto(
+            @RequestParam java.util.UUID funcionarioId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) java.time.LocalDate inicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) java.time.LocalDate fim) {
+        return ResponseEntity.ok(service.conciliarPonto(funcionarioId, inicio, fim));
+    }
 }

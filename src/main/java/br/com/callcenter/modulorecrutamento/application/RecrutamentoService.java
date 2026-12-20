@@ -16,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -30,6 +32,7 @@ public class RecrutamentoService {
     private final CandidaturaRepository candidaturaRepository;
     private final CandidaturaEtapaRepository candidaturaEtapaRepository;
     private final EntrevistaRepository entrevistaRepository;
+    private final CandidatoDocumentoRepository candidatoDocumentoRepository;
     private final FuncionarioRepository funcionarioRepository;
     private final FuncionarioService funcionarioService;
     private final AdmissaoService admissaoService;
@@ -424,6 +427,43 @@ public class RecrutamentoService {
     }
 
     @Transactional
+    public CandidatoDocumentoResponse registrarDocumentoCandidato(UUID candidatoId, TipoDocumentoCandidato tipo,
+                                                                 String nomeArquivo, String caminho, String mime,
+                                                                 Long tamanho, byte[] conteudo) {
+        candidatoRepository.findById(candidatoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidato n�o encontrado"));
+        List<CandidatoDocumento> existentes = candidatoDocumentoRepository.findByCandidatoIdAndTipoOrderByVersaoDesc(candidatoId, tipo);
+        for (CandidatoDocumento doc : existentes) {
+            if (Boolean.TRUE.equals(doc.getAtivo())) {
+                doc.setAtivo(false);
+                candidatoDocumentoRepository.save(doc);
+            }
+        }
+        int versao = existentes.stream().mapToInt(d -> d.getVersao() == null ? 0 : d.getVersao()).max().orElse(0) + 1;
+        CandidatoDocumento doc = new CandidatoDocumento();
+        doc.setCandidatoId(candidatoId);
+        doc.setTipo(tipo);
+        doc.setNomeArquivo(texto(nomeArquivo));
+        doc.setCaminhoArquivo(texto(caminho));
+        doc.setTipoMime(texto(mime));
+        doc.setTamanhoBytes(tamanho);
+        doc.setSha256(sha256(conteudo));
+        doc.setVersao(versao);
+        doc.setAtivo(true);
+        return CandidatoDocumentoResponse.from(candidatoDocumentoRepository.save(doc));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CandidatoDocumentoResponse> listarDocumentosCandidato(UUID candidatoId, TipoDocumentoCandidato tipo) {
+        candidatoRepository.findById(candidatoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidato n�o encontrado"));
+        List<CandidatoDocumento> docs = tipo == null
+                ? candidatoDocumentoRepository.findByCandidatoIdOrderByCreatedAtDesc(candidatoId)
+                : candidatoDocumentoRepository.findByCandidatoIdAndTipoOrderByVersaoDesc(candidatoId, tipo);
+        return docs.stream().map(CandidatoDocumentoResponse::from).toList();
+    }
+
+    @Transactional
     public CandidatoResponse registrarCurriculo(UUID candidatoId, String nomeArquivo, String urlOuCaminho) {
         Candidato c = candidatoRepository.findById(candidatoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Candidato n�o encontrado"));
@@ -557,5 +597,18 @@ public class RecrutamentoService {
 
     private boolean contem(String valor, String filtro) {
         return valor != null && valor.toLowerCase().contains(filtro.toLowerCase());
+    }
+
+    private String sha256(byte[] conteudo) {
+        if (conteudo == null) return null;
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest(conteudo);
+            StringBuilder sb = new StringBuilder(hash.length * 2);
+            for (byte b : hash) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            return null;
+        }
     }
 }

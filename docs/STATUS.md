@@ -88,7 +88,7 @@
 12. **Segredos no histórico**: `.env`, binários e logs saíram do HEAD, mas continuam no histórico do Git; a limpeza exige `git filter-repo` + force-push (não executada).
 13. **LGPD**: fundação entregue — criptografia AES-256-GCM em colunas sensíveis de funcionários com blind index de CPF, mascaramento por perfil, migração automática de legado e retenção/anonimização opt-in. Pendentes: validação jurídica da retenção, rotação de chaves, direitos do titular (exportação/eliminação), ampliação para saúde/afastamentos/documentos e cadastro de bases legais - ver `docs/LGPD.md`.
 14. **Spring Boot 4**: o projeto está na 3.5.5 (última linha 3.x); a migração para 4.x (Spring Security 7, Jackson 3, Testcontainers 2) é o próximo passo estrutural quando a base de testes crescer.
-15. **Módulos de expansão (Fases 1-4)**: **Módulo 1 (ATS/recrutamento) - fundação backend em evolução** (V24/V25 + APIs de vagas/candidatos/candidaturas/kanban/entrevistas/indicadores/CSV, aprovação/admissão assistida, filtros de busca, gestão de etapas por candidatura, upload de currículo e trilha de consentimento LGPD; retenção de candidatos opt-in). Pendentes M1: UI frontend ATS, armazenamento externo/versionado de currículo/evidências e regras avançadas de consentimento (termo/versionamento jurídico). **Módulo 2** depende de contrato MIRROR-DB (`login_history`/`work_break_history`). M3 SST e M4 qualidade/treinamento não iniciados. eSocial separado.
+15. **Módulos de expansão (Fases 1-4)**: **Módulo 1 (ATS/recrutamento) - fundação backend em evolução** (V24/V25 + APIs de vagas/candidatos/candidaturas/kanban/entrevistas/indicadores/CSV, aprovação/admissão assistida, filtros de busca, gestão de etapas por candidatura, upload de currículo e trilha de consentimento LGPD; retenção de candidatos opt-in). Pendentes M1: UI frontend ATS, armazenamento externo (S3/compatível) e regras jurídicas avançadas de consentimento/termo. **Módulo 2** depende de contrato MIRROR-DB (`login_history`/`work_break_history`). M3 SST e M4 qualidade/treinamento não iniciados. eSocial separado.
 
 ---
 
@@ -121,6 +121,7 @@
 6. Revisar os 16 `catch (Exception)` (destaque para o catch vazio em `VendaService` e o fluxo transacional de `FolhaPagamentoService`).
 7. Portaria 671: testes de aceitação de AFD/AFDT se o ponto for usado para fins legais.
 8. Agendar o backup (`scripts/backup-db.ps1`) e testar restauração periodicamente.
+
 
 
 

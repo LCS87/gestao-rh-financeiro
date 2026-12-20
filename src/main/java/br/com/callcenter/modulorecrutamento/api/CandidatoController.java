@@ -2,9 +2,11 @@ package br.com.callcenter.modulorecrutamento.api;
 
 import br.com.callcenter.modulorecrutamento.api.dto.CandidatoRequest;
 import br.com.callcenter.modulorecrutamento.api.dto.CandidatoResponse;
+import br.com.callcenter.modulorecrutamento.api.dto.CandidatoDocumentoResponse;
 import br.com.callcenter.modulorecrutamento.api.dto.ConsentimentoCandidatoRequest;
 import br.com.callcenter.modulorecrutamento.api.dto.PageResponse;
 import br.com.callcenter.modulorecrutamento.application.RecrutamentoService;
+import br.com.callcenter.modulorecrutamento.domain.entity.TipoDocumentoCandidato;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -95,13 +97,11 @@ public class CandidatoController {
     public ResponseEntity<CandidatoResponse> uploadCurriculo(@PathVariable UUID id,
                                                              @RequestParam("arquivo") MultipartFile arquivo) {
         try {
-            Path dir = Paths.get("./documentos/curriculos", id.toString());
-            Files.createDirectories(dir);
-            String nomeSeguro = arquivo.getOriginalFilename() == null ? "curriculo" : arquivo.getOriginalFilename().replaceAll("[^a-zA-Z0-9._-]", "_");
-            String nomeArquivo = UUID.randomUUID() + "_" + nomeSeguro;
-            Path destino = dir.resolve(nomeArquivo);
-            Files.copy(arquivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
-            return ResponseEntity.ok(service.registrarCurriculo(id, arquivo.getOriginalFilename(), destino.toString()));
+            byte[] bytes = arquivo.getBytes();
+            String caminho = salvarArquivo("./documentos/curriculos", id, arquivo.getOriginalFilename(), bytes);
+            service.registrarDocumentoCandidato(id, TipoDocumentoCandidato.CURRICULO,
+                    arquivo.getOriginalFilename(), caminho, arquivo.getContentType(), arquivo.getSize(), bytes);
+            return ResponseEntity.ok(service.registrarCurriculo(id, arquivo.getOriginalFilename(), caminho));
         } catch (IOException e) {
             throw new RuntimeException("Erro ao salvar currículo: " + e.getMessage(), e);
         }
@@ -112,15 +112,30 @@ public class CandidatoController {
     public ResponseEntity<CandidatoResponse> uploadEvidenciaConsentimento(@PathVariable UUID id,
                                                                           @RequestParam("arquivo") MultipartFile arquivo) {
         try {
-            Path dir = Paths.get("./documentos/consentimentos", id.toString());
-            Files.createDirectories(dir);
-            String nomeSeguro = arquivo.getOriginalFilename() == null ? "evidencia" : arquivo.getOriginalFilename().replaceAll("[^a-zA-Z0-9._-]", "_");
-            String nomeArquivo = UUID.randomUUID() + "_" + nomeSeguro;
-            Path destino = dir.resolve(nomeArquivo);
-            Files.copy(arquivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
-            return ResponseEntity.ok(service.registrarEvidenciaConsentimento(id, arquivo.getOriginalFilename(), destino.toString()));
+            byte[] bytes = arquivo.getBytes();
+            String caminho = salvarArquivo("./documentos/consentimentos", id, arquivo.getOriginalFilename(), bytes);
+            service.registrarDocumentoCandidato(id, TipoDocumentoCandidato.CONSENTIMENTO_LGPD,
+                    arquivo.getOriginalFilename(), caminho, arquivo.getContentType(), arquivo.getSize(), bytes);
+            return ResponseEntity.ok(service.registrarEvidenciaConsentimento(id, arquivo.getOriginalFilename(), caminho));
         } catch (IOException e) {
             throw new RuntimeException("Erro ao salvar evidência de consentimento: " + e.getMessage(), e);
         }
+    }
+
+    @GetMapping("/{id}/documentos")
+    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    public ResponseEntity<List<CandidatoDocumentoResponse>> listarDocumentos(@PathVariable UUID id,
+                                                                             @RequestParam(required = false) TipoDocumentoCandidato tipo) {
+        return ResponseEntity.ok(service.listarDocumentosCandidato(id, tipo));
+    }
+
+    private String salvarArquivo(String baseDir, UUID id, String originalFilename, byte[] bytes) throws IOException {
+        Path dir = Paths.get(baseDir, id.toString());
+        Files.createDirectories(dir);
+        String nomeSeguro = originalFilename == null ? "arquivo" : originalFilename.replaceAll("[^a-zA-Z0-9._-]", "_");
+        String nomeArquivo = UUID.randomUUID() + "_" + nomeSeguro;
+        Path destino = dir.resolve(nomeArquivo);
+        Files.write(destino, bytes);
+        return destino.toString();
     }
 }

@@ -90,23 +90,28 @@ Isso irá iniciar:
 - PostgreSQL (porta 5432)
 - Redis (porta 6379)
 
-3. **Configure as variáveis de ambiente** (opcional)
+3. **Configure as variáveis de ambiente** (obrigatório para o Compose)
 
-Crie um arquivo `.env` na raiz do projeto ou configure as variáveis:
+Copie `.env.example` para `.env` (arquivo ignorado pelo Git) e substitua os placeholders. O `docker-compose.yml` exige as variáveis abaixo; em produção o backend também falha no startup se alguma estiver ausente ou com valor padrão:
 
 ```env
 DB_USERNAME=postgres
-DB_PASSWORD=postgres
+DB_PASSWORD=SUBSTITUA_POR_SENHA_FORTE_DO_BANCO
 REDIS_HOST=localhost
 REDIS_PORT=6379
-JWT_SECRET=your-secret-key-minimum-32-characters
-JASYPT_PASSWORD=your-jasypt-password
+JWT_SECRET=SUBSTITUA_POR_SEGREDO_ALEATORIO_COM_MINIMO_32_BYTES
+JASYPT_PASSWORD=SUBSTITUA_POR_SENHA_FORTE_DO_JASYPT
+LGPD_ENCRYPTION_KEY=SUBSTITUA_POR_CHAVE_ALEATORIA_COM_MINIMO_32_BYTES
+SEED_DEFAULT_PASSWORD=SUBSTITUA_POR_SENHA_FORTE_DO_SEED
+CORS_ALLOWED_ORIGINS=http://localhost:3007
 SPRING_PROFILES_ACTIVE=dev
 ```
 
+> Em `dev`, o profile base mantém fallbacks inseguros apenas para desenvolvimento local (`admin123`, chave de exemplo do Jasypt/LGPD). Em `prod`/`production`, `ProducaoConfigValidator` recusa fallbacks, placeholders não resolvidos, JWT/LGPD com menos de 32 bytes e segredos padrão.
+
 4. **Execute as migrações do banco**
 
-As migrações são executadas automaticamente via Flyway na inicialização, de **V1 até V20** (a numeração tem buracos: V10 e V11 nunca existiram; são 17 migrations até a V19 mais a V20, de parâmetros legais da folha). Inclui a V18, que cria clientes, contratos, campanhas e a alocação de equipes, e a V19, que cria as tabelas financeiras/relatórios ausentes em instalações limpas e alinha tipos de percentual. A V15 foi ajustada para criar as FKs de avaliação somente depois da tabela `formularios_avaliacao`, permitindo instalação limpa em banco vazio.
+As migrações são executadas automaticamente via Flyway na inicialização, de **V1 até a V23** (a numeração tem buracos: V10 e V11 nunca existiram; são 21 migrations ao todo). Incluem parâmetros legais de folha 2025/2026 (V20/V21), cadastro completo de funcionário (V22) e criptografia LGPD com blind index de CPF (V23).
 
 5. **Execute o backend**
 
@@ -166,8 +171,8 @@ O frontend faz proxy de `/api` para o backend (porta configurada no `vite.config
 
 8. **Login padrão (exclusivo para desenvolvimento)**
 
-- **Usuário**: `admin` / **Senha**: definida em `ADMIN_SEED_PASSWORD` (env) — o seed com senha padrão `admin123` só é ativado no profile `dev`.
-- O `DataInitializer` cria usuários ADMIN, TI, RH, FINANCEIRO, SUPERVISOR e VISUALIZADOR na primeira execução (somente em dev; em produção use migração/IDP com senhas fortes).
+- **Usuário**: `admin` / **Senha**: em desenvolvimento, `admin123` (default do profile `dev`); em produção, definida em `SEED_DEFAULT_PASSWORD` (obrigatória).
+- O `DataInitializer` cria usuários ADMIN, TI, RH, FINANCEIRO, SUPERVISOR e VISUALIZADOR e os departamentos padrão na primeira execução (em produção, use migração/IDP com senhas fortes).
 
 ## Documentacao
 
@@ -183,20 +188,22 @@ O frontend faz proxy de `/api` para o backend (porta configurada no `vite.config
 Estado em 19/12/2026. Detalhes e histórico em [docs/STATUS.md](docs/STATUS.md).
 
 ### Segurança e dados
-- **Rotacionar** `JWT_SECRET`, `JASYPT_PASSWORD` e `DB_PASSWORD`: o histórico foi reescrito, mas segredos já expostos devem ser considerados comprometidos.
+- **Rotacionar** `JWT_SECRET`, `JASYPT_PASSWORD`, `DB_PASSWORD` e `LGPD_ENCRYPTION_KEY`: o histórico foi reescrito, mas segredos já expostos devem ser considerados comprometidos.
 - **Refs de PR antigos** (20) ainda podem manter commits do histórico anterior acessíveis no GitHub; solicitar purge ao suporte do GitHub.
-- **Criptografia de colunas** sensíveis (CPF, dados bancários, PIS) e **mascaramento** nas respostas (exige separar DTOs de request/response).
-- **Retenção/anonimização** dos dados de ex-funcionários.
+- **LGPD**: fundação entregue (AES-256-GCM em colunas sensíveis de funcionário com blind index de CPF, mascaramento por perfil, auditoria de leitura, migração automática de legado e rotina de anonimização opt-in). Pendentes: revisão jurídica do prazo/campos de retenção, rotação de chaves, exportação/eliminação a pedido do titular e ampliação para saúde/afastamentos/documentos.
+- **Retenção/anonimização** de ex-funcionários e candidatos existe, mas está desabilitada por padrão (`LGPD_RETENCAO_HABILITADA=false`, `LGPD_RETENCAO_CANDIDATOS_HABILITADA=false`) até validação jurídica.
 
 ### Plataforma e qualidade
 - **Spring Boot 4**: hoje na 3.5.5, última linha 3.x (fora do suporte OSS).
-- **Cobertura de testes**: ~21% (gate JaCoCo em 20%, meta 70%), priorizando `modulofinanceiro` e `modulo_comissoes`.
+- **Cobertura de testes**: 28,41% linhas e 4,28% branches (gate JaCoCo em 28%/4%, meta 70%), priorizando `modulofinanceiro` e `modulo_comissoes`.
 - **16 `catch (Exception)`** a revisar (destaque: `VendaService` tem catch vazio; `FolhaPagamentoService` captura exceção em fluxo transacional).
 - **Análise estática**: zerar violações de PMD/SpotBugs/Checkstyle e então ligar `fail-on-violation`.
+- **Módulos de expansão**: Módulo 1 (ATS/recrutamento) com fundação backend entregue (vagas, candidatos, candidaturas/kanban, entrevistas, indicadores, CSV, aprovação/admissão e retenção LGPD de candidatos). Pendentes M1: UI frontend, filtros/paginação, gestão avançada de etapas, upload de currículo e trilha de consentimento. Módulo 2 (discadora/produtividade) depende do contrato da API do MIRROR-DB expor `login_history`/`work_break_history` (a API atual não expõe). M3 SST e M4 qualidade/treinamento ainda não iniciados.
 
 ### Operação e produto
 - **Portaria 671 (AFD/AFDT)**: `AfdService` existe; faltam testes de aceitação se o ponto for usado para fins legais.
 - **Telefonia** (TMA/TME/aderência), pausas NR-17, WebSocket e gamificação.
+- **eSocial** permanece projeto separado.
 - **Backup**: script em `scripts/backup-db.ps1`; falta agendamento e teste de restauração periódico.
 
 ## 🧪 Testes
@@ -209,16 +216,20 @@ mvn test
 
 A suíte atual cobre:
 
-- **41 testes JUnit 5** (unitários + integração).
-- **`FlywaySchemaIntegrationTest`**: sobe Postgres 15 via Testcontainers, aplica as migrações Flyway V1–V20 e valida todo o mapeamento JPA com `ddl-auto=validate`.
+- **79 testes JUnit 5** (unitários + integração).
+- **`FlywaySchemaIntegrationTest`**: sobe Postgres 15 via Testcontainers, aplica as migrações Flyway V1–V23 e valida todo o mapeamento JPA com `ddl-auto=validate`.
+- **`ParametroFolhaIntegrationTest`** e **`FuncionarioCadastroIntegrationTest`**: validam em Postgres real as tabelas legais de INSS/IRRF 2025/2026, o cadastro completo de funcionário, a criptografia LGPD em repouso, o mascaramento por perfil e a migração de dados legados.
 - **`OperacaoVerticalIntegrationTest`**: exercita o fluxo real via MockMvc e JWT: cliente → contrato → campanha → equipe → funcionário → alocação → venda → `/operacao/resumo` e `/operacao/indicadores`.
-- Testes de rescisão, regras de comissão, JWT e cálculo de margem operacional.
+- **`ArquiteturaModularTest`**: regras ArchUnit (núcleo sem dependência de módulos, controllers sem repositórios diretos, módulos sem JDBC/MySQL direto, `modulorh` isolado e RabbitMQ proibido).
+- Testes de rescisão, regras de comissão, JWT, cálculo de margem operacional, LGPD (criptografia, mascaramento, retenção) e configuração segura de produção.
 
 Os testes de integração são **pulados automaticamente** quando não há Docker disponível. Para a verificação completa (testes + JaCoCo + PMD + Checkstyle + SpotBugs):
 
 ```bash
 mvn verify
 ```
+
+O `verify` executa os testes, o gate do JaCoCo (28% linhas / 4% branches) e os relatórios de PMD, Checkstyle e SpotBugs.
 
 Para verificar a cobertura de testes:
 

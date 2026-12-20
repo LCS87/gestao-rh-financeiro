@@ -1,0 +1,179 @@
+package br.com.callcenter.modulorh.integration;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@ExtendWith(DockerAvailableCondition.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+@ContextConfiguration(initializers = PostgresIntegrationTest.Initializer.class)
+class RecrutamentoIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Test
+    @DisplayName("Fluxo ATS: vaga -> candidato -> candidatura -> kanban/entrevista -> aprovação com admissão")
+    void fluxoAtsBasico() throws Exception {
+        String token = loginAdmin();
+        String suf = UUID.randomUUID().toString().substring(0, 8);
+        String cpf = String.format("%011d", Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 100_000_000_000L));
+
+        // Vaga
+        String vagaPayload = """
+                {
+                  "titulo": "Operador Call Center %s",
+                  "descricao": "Atendimento ativo",
+                  "quantidadeVagas": 2,
+                  "tipoContrato": "CLT",
+                  "modalidade": "PRESENCIAL",
+                  "status": "ABERTA"
+                }
+                """.formatted(suf);
+        JsonNode vaga = lerJson(mockMvc.perform(post("/recrutamento/vagas")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(vagaPayload))
+                .andExpect(status().isCreated()).andReturn());
+        String vagaId = vaga.path("id").asText();
+
+        // Candidato (CPF deve ser persistido cifrado; resposta mostra valor)
+        String candidatoPayload = """
+                {
+                  "nome": "Candidato %s",
+                  "cpf": "%s",
+                  "email": "cand.%s@teste.local",
+                  "telefone": "11999990000",
+                  "cidade": "São Paulo",
+                  "estado": "SP",
+                  "fonte": "LINKEDIN",
+                  "bancoTalentos": false,
+                  "consentimentoLgpd": true
+                }
+                """.formatted(suf, cpf, suf);
+        JsonNode candidato = lerJson(mockMvc.perform(post("/recrutamento/candidatos")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(candidatoPayload))
+                .andExpect(status().isCreated()).andReturn());
+        String candidatoId = candidato.path("id").asText();
+        assertThat(candidato.path("cpf").asText()).isEqualTo(cpf);
+        assertThat(candidato.path("consentimentoLgpd").asBoolean()).isTrue();
+
+        // Candidatura
+        String candidaturaPayload = """
+                {"vagaId":"%s","candidatoId":"%s","origem":"SITE","observacoes":"triagem inicial"}
+                """.formatted(vagaId, candidatoId);
+        JsonNode candidatura = lerJson(mockMvc.perform(post("/recrutamento/candidaturas")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(candidaturaPayload))
+                .andExpect(status().isCreated()).andReturn());
+        String candidaturaId = candidatura.path("id").asText();
+        assertThat(candidatura.path("status").asText()).isEqualTo("TRIAGEM");
+
+        // Kanban
+        JsonNode kanban = lerJson(mockMvc.perform(get("/recrutamento/candidaturas/kanban")
+                        .param("vagaId", vagaId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(kanban.path("TRIAGEM").toString()).contains(candidaturaId);
+
+        // Mover etapa
+        JsonNode movida = lerJson(mockMvc.perform(patch("/recrutamento/candidaturas/{id}/mover", candidaturaId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"ENTREVISTA\",\"etapaAtual\":\"ENTREVISTA\"}"))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(movida.path("status").asText()).isEqualTo("ENTREVISTA");
+
+        // Entrevista
+        String entrevistaPayload = """
+                {
+                  "candidaturaId":"%s",
+                  "dataHora":"2026-12-20T10:00:00",
+                  "tipo":"ONLINE",
+                  "local":"Meet",
+                  "feedback":"Boa comunicação"
+                }
+                """.formatted(candidaturaId);
+        JsonNode entrevista = lerJson(mockMvc.perform(post("/recrutamento/entrevistas")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(entrevistaPayload))
+                .andExpect(status().isCreated()).andReturn());
+        assertThat(entrevista.path("candidaturaId").asText()).isEqualTo(candidaturaId);
+
+        // Indicadores / CSV
+        JsonNode indicadores = lerJson(mockMvc.perform(get("/recrutamento/indicadores")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(indicadores.path("totalVagasAbertas").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(indicadores.path("totalCandidatos").asLong()).isGreaterThanOrEqualTo(1);
+
+        MvcResult csv = mockMvc.perform(get("/recrutamento/candidatos/export/csv")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        String body = csv.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(body).contains("id;nome;cpf").contains("Candidato " + suf);
+        assertThat(body).doesNotContain(cpf); // CSV mascara CPF
+
+        // Cria funcionário e aprova candidatura gerando admissão
+        String funcionarioCpf = String.format("%011d", Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 100_000_000_000L));
+        String funcionarioPayload = """
+                {"nome":"Func Aprovado %s","cpf":"%s","email":"fa.%s@empresa.local","dataNascimento":"1995-01-01","dataAdmissao":"2026-12-20","cargo":"Operador","departamento":"Operação","salario":"2500.00"}
+                """.formatted(suf, funcionarioCpf, suf);
+        JsonNode funcionario = lerJson(mockMvc.perform(post("/rh/funcionarios")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(funcionarioPayload))
+                .andExpect(status().isCreated()).andReturn());
+        String funcionarioId = funcionario.path("id").asText();
+
+        JsonNode aprovada = lerJson(mockMvc.perform(post("/recrutamento/candidaturas/{id}/aprovar", candidaturaId)
+                        .param("funcionarioId", funcionarioId)
+                        .param("dataAdmissao", "2026-12-20")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(aprovada.path("status").asText()).isEqualTo("APROVADA");
+        assertThat(aprovada.path("funcionarioId").asText()).isEqualTo(funcionarioId);
+        assertThat(aprovada.path("admissaoId").asText()).isNotBlank();
+    }
+
+    private String loginAdmin() throws Exception {
+        MvcResult result = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"admin123\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        return lerJson(result).path("accessToken").asText();
+    }
+
+    private JsonNode lerJson(MvcResult result) throws Exception {
+        return objectMapper.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+}

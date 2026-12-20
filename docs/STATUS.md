@@ -43,9 +43,9 @@
 - **Produtividade**: tela dedicada, com aviso explícito de que métricas de telefonia não são estimadas
 
 ### Módulo Testes 🚧 (em andamento)
-- **Testes unitários backend**: JUnit 5 + Mockito — cálculo de rescisão, regras de comissão, JWT provider e resumo da operação (`src/test/java`)
-- **Testes frontend**: Vitest + React Testing Library — Clientes, Contratos, Campanhas, Equipes e Produtividade
-- ⏳ Pendente: testes de integração com Testcontainers, ampliação da cobertura frontend, meta de cobertura > 70%
+- **Testes backend**: 79 testes JUnit 5 + Mockito, incluindo integração com Testcontainers/Postgres real (Flyway, fluxo vertical, parâmetros de folha, cadastro completo, LGPD) e 5 regras ArchUnit
+- **Testes frontend**: Vitest + React Testing Library — Clientes, Contratos, Campanhas, Equipes, Produtividade, Comissões, formatação e componentes compartilhados (26 testes)
+- ⏳ Pendente: ampliação da cobertura frontend/backend e meta de cobertura > 70%
 - ~~Deploy / sistema completo de implantação~~ (não realizado — Dockerfile da app e CI ausentes)
 
 ### Frontend Moderno ✅ (parcial)
@@ -62,7 +62,7 @@
 ### Funcionalidades Técnicas ✅
 - **Autenticação**: JWT com refresh token
 - **Autorização**: RBAC com roles (ADMIN, RH, FINANCEIRO, etc.)
-- **Segurança**: Jasypt para dados sensíveis
+- **Segurança**: Jasypt para propriedades sensíveis e AES-256-GCM com blind index para colunas LGPD de funcionários (CPF, documentos, banco/PIX, saúde); mascaramento por perfil e retenção opt-in
 - **Cache**: Redis para performance (uso atual: `@Cacheable` em parâmetros de sistema)
 - **Mensageria**: RabbitMQ **removido** na Fase 5 (dependência amqp e serviço do compose eliminados — não havia produtor/consumidor; readicionar quando houver NotificationService assíncrono)
 - **Agendamento**: Tarefas automáticas com @Scheduled
@@ -75,7 +75,7 @@
 ## ⚠️ Pendências Conhecidas (Fase 5 e backlog)
 
 1. ~~**CI/CD e Docker**~~: concluído — Dockerfiles backend/frontend, serviços no compose e pipeline GitHub Actions.
-2. **Testes**: 41 testes backend (incluindo Testcontainers + fluxo vertical) e 26 testes frontend. Cobertura ainda abaixo da meta de 70%; faltam holerite, rescisão e formulários de admissão/demissão no FE. O gate do JaCoCo está em 20% e deve subir gradualmente.
+2. **Testes**: 79 testes backend (incluindo Testcontainers + fluxo vertical + ArchUnit) e 26 testes frontend. Cobertura backend em 28,41% de linhas e 4,28% de branches, ainda abaixo da meta de 70%; faltam holerite, rescisão e formulários de admissão/demissão no FE. O gate do JaCoCo está em 28% de linhas / 4% de branches e deve subir com os novos módulos.
 3. **Qualidade estática**: PMD, Checkstyle e SpotBugs rodam no `verify` em modo gradual (relatórios sem quebrar o build). Ainda há violações a zerar antes de ligar `fail-on-violation`.
 4. ~~**Dead code**~~: `test.py` e `auth-design-placeholder.ipynb` removidos.
 5. ~~**RabbitMQ**~~: decisão tomada na Fase 5 — **removido** (sem producer/consumer no código).
@@ -83,17 +83,18 @@
 7. **Backlog call center**: WebSocket (metas/documentos a vencer), pausas NR-17, exportação AFD/AFDT (Portaria 671), vinculação em lote de escalas, conclusão do módulo de avaliação de desempenho.
 8. **Telefonia**: TMA, TME, nível de serviço e aderência à escala dependem de integração com discador/PABX ou importação de arquivos; não há dados reais nem estimativas fabricadas.
 9. **Margem contábil**: o custo por campanha inclui salário base, encargos, FGTS, provisões de 13º/férias e benefícios com valor empresa, com alíquotas configuráveis. Ainda é uma estimativa gerencial; para fechamento contábil, usar a DRE.
-10. ~~**Migrations x Hibernate**~~: resolvido - o perfil base agora usa Flyway + `ddl-auto: validate`, validado pelo `FlywaySchemaIntegrationTest` em banco vazio. O schema tem 17 migrations históricas (V1–V9 e V12–V19; V10/V11 nunca existiram) mais a V20.
+10. ~~**Migrations x Hibernate**~~: resolvido - o perfil base usa Flyway + `ddl-auto: validate`, validado pelo `FlywaySchemaIntegrationTest` em banco vazio. O schema tem 21 migrations (V1–V9 e V12–V23; V10/V11 nunca existiram), incluindo parâmetros legais de folha 2025/2026 (V20/V21), cadastro completo (V22) e criptografia LGPD (V23).
 11. ~~**docs/ROADMAP.md**~~: reconciliado com o status real em 20/10/2026.
 12. **Segredos no histórico**: `.env`, binários e logs saíram do HEAD, mas continuam no histórico do Git; a limpeza exige `git filter-repo` + force-push (não executada).
-13. **LGPD**: criptografia de colunas e mascaramento de CPF/conta nas respostas ainda pendentes - ver `docs/LGPD.md`.
+13. **LGPD**: fundação entregue — criptografia AES-256-GCM em colunas sensíveis de funcionários com blind index de CPF, mascaramento por perfil, migração automática de legado e retenção/anonimização opt-in. Pendentes: validação jurídica da retenção, rotação de chaves, direitos do titular (exportação/eliminação), ampliação para saúde/afastamentos/documentos e cadastro de bases legais - ver `docs/LGPD.md`.
 14. **Spring Boot 4**: o projeto está na 3.5.5 (última linha 3.x); a migração para 4.x (Spring Security 7, Jackson 3, Testcontainers 2) é o próximo passo estrutural quando a base de testes crescer.
+15. **Módulos de expansão (Fases 1–4)**: **Módulo 1 (ATS/recrutamento) - fundação iniciada** (V24 + APIs de vagas/candidatos/candidaturas/kanban/entrevistas/indicadores/CSV e aprovação→admissão, com teste de integração). Pendentes M1: UI, edição completa de etapas, retenção/anonimização de candidatos, anexos de currículo, filtros/relatórios avançados e regras de consentimento LGPD. **Módulo 2** depende de contrato MIRROR-DB (`login_history`/`work_break_history`). M3 SST e M4 qualidade/treinamento não iniciados. eSocial separado.
 
 ---
 
 **Versão**: 1.0.0-SNAPSHOT  
-**Última atualização**: Outubro 2026  
-**Status**: Fases 1–4 e 6 concluídas ✅ | Fase 5 em andamento 🚧 (segurança P0/P1, testes backend com Testcontainers, fluxo vertical de Operação e 26 testes frontend entregues; pendentes: ampliação da cobertura frontend/backend, zeragem de violações estáticas e integração de telefonia).
+**Última atualização**: 19/12/2026  
+**Status**: Fases 1–4 e 6 concluídas ✅ | Fase 5 em andamento 🚧 (hardening de configuração/segredos, fundação LGPD, cadastro completo de funcionário, parâmetros legais de folha 2025/2026, 79 testes backend, 26 testes frontend e 5 regras ArchUnit entregues; pendentes: ampliação da cobertura, zeragem de violações estáticas, validação jurídica da retenção e módulos de expansão).
 
 **Acesso**: Local (Vite na porta 3007) — deploy externo ainda não configurado.
 
@@ -102,18 +103,21 @@
 ### Concluído nesta rodada
 - `.env`, binários do ngrok, logs e `target/` removidos do versionamento e do histórico (32 commits reescritos; pack de 24,67 MiB para 563 KiB). Backup em `gestao-rh-financeiro-pre-rewrite.bundle` fora do repositório.
 - gitleaks no CI, Dependabot e `.gitignore` atualizado.
+- Hardening de configuração: `application-prod.yml` sem fallbacks de segredos, `ProducaoConfigValidator` fail-fast (JWT/LGPD/chaves obrigatórias, placeholders e defaults proibidos), logs SQL/Hibernate em `WARN`, `docker-compose` e `.env.example` com variáveis obrigatórias.
 - Flyway habilitado + `ddl-auto: validate` no perfil base, validado por Testcontainers.
-- Folha parametrizada (INSS/IRRF com vigência, V20) e 11 testes novos; gate JaCoCo em 20%.
-- Auditoria de leitura em funcionários/documentos; erro genérico sem stack trace na resposta.
+- Parâmetros legais de folha 2025/2026 (V20/V21), desconto simplificado e redução do IRRF da Lei 15.270/2025 no cálculo; validação em Postgres real.
+- Cadastro completo de funcionário (V22): persistência dos 45+ campos, aliases do frontend, resolução/criação de cargo e departamento, DTO de resposta separado.
+- Fundação LGPD (V23): criptografia AES-256-GCM de colunas sensíveis, blind index de CPF, migração idempotente de legado, mascaramento por perfil, retenção/anonimização opt-in, logs sem nomes na geração de folha.
+- Gate JaCoCo elevado para 28% linhas / 4% branches; 5 regras ArchUnit; 79 testes backend passando.
 - Spring Boot 3.5.5 e springdoc 2.8.17.
-- README dividido: raiz com visão geral/como rodar/links; detalhes em `docs/`.
-- Code splitting no frontend (React.lazy + manualChunks).
+- README e documentação atualizados (LGPD, status e variáveis).
 
 ### Pendente (em ordem de prioridade)
-1. Rotacionar `JWT_SECRET`, `JASYPT_PASSWORD` e `DB_PASSWORD`; pedir purge dos refs de PR antigos ao suporte do GitHub.
-2. LGPD: criptografia de colunas, mascaramento de CPF/conta nas respostas e retenção de ex-funcionários.
-3. Migração para Spring Boot 4 (hoje 3.5.5, última linha 3.x).
-4. Ampliar cobertura de testes (21% atual; gate 20%; meta 70%), priorizando `modulofinanceiro` e `modulo_comissoes`.
-5. Revisar os 16 `catch (Exception)` (destaque para o catch vazio em `VendaService` e o fluxo transacional de `FolhaPagamentoService`).
-6. Portaria 671: testes de aceitação de AFD/AFDT se o ponto for usado para fins legais.
-7. Agendar o backup (`scripts/backup-db.ps1`) e testar restauração periodicamente.
+1. Rotacionar `JWT_SECRET`, `JASYPT_PASSWORD`, `DB_PASSWORD` e `LGPD_ENCRYPTION_KEY`; pedir purge dos refs de PR antigos ao suporte do GitHub.
+2. LGPD: validação jurídica da retenção, plano de rotação/versão de chaves, exportação/eliminação do titular e ampliação da criptografia para saúde/afastamentos/documentos.
+3. Iniciar módulos de expansão conforme prioridade aprovada; Módulo 2 bloqueado até o contrato do MIRROR-DB expor `login_history`/`work_break_history`.
+4. Migração para Spring Boot 4 (hoje 3.5.5, última linha 3.x).
+5. Ampliar cobertura de testes (28,41% linhas / 4,28% branches; gate 28%/4%; meta 70%), priorizando `modulofinanceiro` e `modulo_comissoes`.
+6. Revisar os 16 `catch (Exception)` (destaque para o catch vazio em `VendaService` e o fluxo transacional de `FolhaPagamentoService`).
+7. Portaria 671: testes de aceitação de AFD/AFDT se o ponto for usado para fins legais.
+8. Agendar o backup (`scripts/backup-db.ps1`) e testar restauração periodicamente.

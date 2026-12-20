@@ -75,8 +75,8 @@
 ## ⚠️ Pendências Conhecidas (Fase 5 e backlog)
 
 1. ~~**CI/CD e Docker**~~: concluído — Dockerfiles backend/frontend, serviços no compose e pipeline GitHub Actions.
-2. **Testes**: 79 testes backend (incluindo Testcontainers + fluxo vertical + ArchUnit) e 26 testes frontend. Cobertura backend em 28,41% de linhas e 4,28% de branches, ainda abaixo da meta de 70%; faltam holerite, rescisão e formulários de admissão/demissão no FE. O gate do JaCoCo está em 28% de linhas / 4% de branches e deve subir com os novos módulos.
-3. **Qualidade estática**: PMD, Checkstyle e SpotBugs rodam no `verify` em modo gradual (relatórios sem quebrar o build). Ainda há violações a zerar antes de ligar `fail-on-violation`.
+2. **Testes**: 85 testes backend (incluindo Testcontainers + fluxo vertical + ArchUnit) e 26 testes frontend. Cobertura backend 28,41% linhas / 4,28% branches (gate JaCoCo 28%/4%). Faltam holerite, rescisao e formularios de admissao/demissao no FE.
+3. **Qualidade estatica**: PMD, Checkstyle e SpotBugs ativos no `verify` com fail-on-violation/failOnError=true. PMD usa `config/pmd/ruleset.xml` (escopo errorprone+multithreading) com exclusoes documentadas para regras deprecadas/ruidosas no legado (DataflowAnomalyAnalysis, AvoidDuplicateLiterals, AvoidLiteralsInIfCondition, UseConcurrentHashMap, NullAssignment). Corrigidos: dead store SpotBugs, UseLocaleWithCaseConversions, MissingSerialVersionUID, CloseResource e NOPMD pontual para reflexao Jasper.
 4. ~~**Dead code**~~: `test.py` e `auth-design-placeholder.ipynb` removidos.
 5. ~~**RabbitMQ**~~: decisão tomada na Fase 5 — **removido** (sem producer/consumer no código).
 6. **Placeholders restantes**: alguns indicadores de analytics ainda estimados.
@@ -93,7 +93,7 @@
 ---
 
 **Versão**: 1.0.0-SNAPSHOT  
-**Última atualização**: 19/12/2026  
+**Ultima atualizacao**: 20/12/2026  
 **Status**: Fases 1–4 e 6 concluídas ✅ | Fase 5 em andamento 🚧 (hardening de configuração/segredos, fundação LGPD, cadastro completo de funcionário, parâmetros legais de folha 2025/2026, 79 testes backend, 26 testes frontend e 5 regras ArchUnit entregues; pendentes: ampliação da cobertura, zeragem de violações estáticas, validação jurídica da retenção e módulos de expansão).
 
 **Acesso**: Local (Vite na porta 3007) — deploy externo ainda não configurado.

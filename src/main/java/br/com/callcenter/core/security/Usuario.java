@@ -22,6 +22,8 @@ import java.util.UUID;
 @AllArgsConstructor
 public class Usuario implements UserDetails {
 
+    private static final long serialVersionUID = 1L;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

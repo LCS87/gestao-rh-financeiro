@@ -396,7 +396,7 @@ public class RecrutamentoService {
         int ordem = existentes.stream().mapToInt(e -> e.getOrdem() == null ? 0 : e.getOrdem()).max().orElse(0) + 1;
         CandidaturaEtapa etapa = new CandidaturaEtapa();
         etapa.setCandidaturaId(candidaturaId);
-        etapa.setNome(req.nome() == null || req.nome().isBlank() ? "ETAPA_" + ordem : req.nome().trim().toUpperCase());
+        etapa.setNome(req.nome() == null || req.nome().isBlank() ? "ETAPA_" + ordem : req.nome().trim().toUpperCase(Locale.ROOT));
         etapa.setOrdem(req.ordem() != null ? req.ordem() : ordem);
         etapa.setStatus(req.status() == null ? EtapaCandidaturaStatus.PENDENTE : req.status());
         etapa.setResultado(texto(req.resultado()));
@@ -413,7 +413,11 @@ public class RecrutamentoService {
         c.setConsentimentoLgpd(consentimento);
         c.setConsentimentoOrigem(texto(req.origem()));
         c.setConsentimentoVersao(texto(req.versao()));
-        c.setConsentimentoEm(consentimento ? LocalDateTime.now() : null);
+        LocalDateTime consentimentoEm = null; // NOPMD - null representa ausencia/revogacao de consentimento
+        if (consentimento) {
+            consentimentoEm = LocalDateTime.now();
+        }
+        c.setConsentimentoEm(consentimentoEm);
         return CandidatoResponse.from(candidatoRepository.save(c));
     }
 
@@ -533,7 +537,7 @@ public class RecrutamentoService {
         List<String> nomes = Arrays.stream(template.split("[,;\\n]"))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
-                .map(s -> s.toUpperCase().replaceAll("[^A-Z0-9_ ]", "").replace(' ', '_'))
+                .map(s -> s.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9_ ]", "").replace(' ', '_'))
                 .filter(s -> !s.isEmpty())
                 .distinct()
                 .toList();
@@ -596,7 +600,7 @@ public class RecrutamentoService {
     }
 
     private boolean contem(String valor, String filtro) {
-        return valor != null && valor.toLowerCase().contains(filtro.toLowerCase());
+        return valor != null && valor.toLowerCase(Locale.ROOT).contains(filtro.toLowerCase(Locale.ROOT));
     }
 
     private String sha256(byte[] conteudo) {

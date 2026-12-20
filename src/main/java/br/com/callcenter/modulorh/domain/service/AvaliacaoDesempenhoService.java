@@ -285,9 +285,9 @@ public class AvaliacaoDesempenhoService {
     }
 
     private void criarFeedbackAutomatico(AvaliacaoDesempenho avaliacao) {
-        FeedbackAvaliacao feedback = new FeedbackAvaliacao(avaliacao);
-        // TODO: Implementar criação automática de feedback
-        // Por enquanto, apenas cria o registro básico
+        // TODO: Implementar criacao automatica de feedback e persistencia.
+        // Mantido como no-op para nao criar objeto sem uso.
+        log.debug("Feedback automatico pendente de implementacao para avaliacao {}", avaliacao.getId());
     }
 
     private FormularioAvaliacao obterFormularioDaAvaliacao(AvaliacaoDesempenho avaliacao) {

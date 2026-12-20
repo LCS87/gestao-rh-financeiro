@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -125,7 +126,7 @@ public class FolhaPagamentoService {
             throw new RuntimeException("Folha já foi paga");
         }
 
-        switch (tipoProvento.toLowerCase()) {
+        switch (tipoProvento.toLowerCase(Locale.ROOT)) {
             case "horas_extras":
                 folha.setHorasExtras((folha.getHorasExtras() != null ? folha.getHorasExtras() : BigDecimal.ZERO).add(valor));
                 break;
@@ -161,7 +162,7 @@ public class FolhaPagamentoService {
             throw new RuntimeException("Folha já foi paga");
         }
 
-        switch (tipoDesconto.toLowerCase()) {
+        switch (tipoDesconto.toLowerCase(Locale.ROOT)) {
             case "vale_transporte":
                 folha.setValeTransporte((folha.getValeTransporte() != null ? folha.getValeTransporte() : BigDecimal.ZERO).add(valor));
                 break;

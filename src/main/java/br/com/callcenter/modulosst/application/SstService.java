@@ -128,7 +128,7 @@ public class SstService {
     }
     private String anonimizarCid(String cid) {
         if (cid == null || cid.isBlank()) return "NAO_INFORMADO";
-        String c = cid.trim().toUpperCase();
+        String c = cid.trim().toUpperCase(Locale.ROOT);
         // Agregação mínima: mantém grupo (letra + 2 dígitos) quando possível, sem detalhe fino excessivo
         if (c.length() >= 3) return c.substring(0, 3);
         return c;

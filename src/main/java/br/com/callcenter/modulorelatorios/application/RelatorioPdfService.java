@@ -75,7 +75,7 @@ public class RelatorioPdfService {
         detailSection.addBand(detailBand);
         java.lang.reflect.Field detailField =
                 net.sf.jasperreports.engine.base.JRBaseReport.class.getDeclaredField("detailSection");
-        detailField.setAccessible(true);
+        detailField.setAccessible(true); // NOPMD - reflexao intencional para JasperReports
         detailField.set(design, detailSection);
 
         var jasperReport = JasperCompileManager.compileReport(design);

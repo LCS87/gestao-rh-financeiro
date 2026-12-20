@@ -311,9 +311,7 @@
                 </executions>
             </plugin>
 
-            <!-- PMD e SpotBugs reativados em modo gradual: rodam no verify,
-                 geram relatorio mas nao quebram o build ainda (failOnViolation=false).
-                 Meta: zerar violacoes e ligar fail-on-error na proxima release. -->
+            <!-- PMD: ativo no verify com ruleset do projeto (exclui regras deprecadas/ruidosas no legado). -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-pmd-plugin</artifactId>
@@ -329,19 +327,17 @@
                 </executions>
                 <configuration>
                     <rulesets>
-                        <ruleset>category/java/errorprone.xml</ruleset>
-                        <ruleset>category/java/multithreading.xml</ruleset>
+                        <ruleset>config/pmd/ruleset.xml</ruleset>
                     </rulesets>
                     <printFailingErrors>true</printFailingErrors>
-                    <failOnViolation>false</failOnViolation>
+                    <failOnViolation>true</failOnViolation>
                     <excludes>
                         <exclude>**/Q*.java</exclude>
                     </excludes>
                 </configuration>
             </plugin>
 
-            <!-- Checkstyle: ligado ao build na fase verify, modo gradual (violationFiles
-                 sao reportados mas nao quebram o build ainda - meta: zerar e ligar failOnViolation). -->
+            <!-- Checkstyle: ativo no verify (0 violacoes). -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
@@ -365,8 +361,8 @@
                 <configuration>
                     <configLocation>config/checkstyle/checkstyle.xml</configLocation>
                     <consoleOutput>true</consoleOutput>
-                    <failsOnError>false</failsOnError>
-                    <failOnViolation>false</failOnViolation>
+                    <failsOnError>true</failsOnError>
+                    <failOnViolation>true</failOnViolation>
                     <includeTestSourceDirectory>false</includeTestSourceDirectory>
                     <excludes>**/generated/**,**/Q*.java</excludes>
                 </configuration>
@@ -390,7 +386,7 @@
                 <configuration>
                     <effort>Max</effort>
                     <threshold>High</threshold>
-                    <failOnError>false</failOnError>
+                    <failOnError>true</failOnError>
                 </configuration>
             </plugin>
 

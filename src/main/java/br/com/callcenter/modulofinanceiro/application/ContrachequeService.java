@@ -100,25 +100,18 @@ public class ContrachequeService {
     }
 
     private byte[] gerarPdfJasper(Map<String, Object> parameters) throws Exception {
-        try {
-            // Tenta carregar o arquivo .jasper compilado
-            InputStream jasperStream = new ClassPathResource("reports/contracheque.jasper").getInputStream();
+        try (InputStream jasperStream = new ClassPathResource("reports/contracheque.jasper").getInputStream()) {
             JasperReport jasperReport = (JasperReport) JRLoader.loadObject(jasperStream);
-
             JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parameters, new JREmptyDataSource());
             return JasperExportManager.exportReportToPdf(jasperPrint);
-            
-            // Se não encontrar o .jasper, tenta compilar do .jrxml
         } catch (IOException e) {
-            log.info("Arquivo .jasper não encontrado, tentando compilar do .jrxml");
-            try {
-                InputStream jrxmlStream = new ClassPathResource("reports/contracheque.jrxml").getInputStream();
+            log.info("Arquivo .jasper nao encontrado, tentando compilar do .jrxml");
+            try (InputStream jrxmlStream = new ClassPathResource("reports/contracheque.jrxml").getInputStream()) {
                 JasperReport jasperReport = JasperCompileManager.compileReport(jrxmlStream);
-                
                 JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parameters, new JREmptyDataSource());
                 return JasperExportManager.exportReportToPdf(jasperPrint);
             } catch (IOException ex) {
-                log.warn("Arquivo .jrxml não encontrado, gerando PDF simplificado");
+                log.warn("Arquivo .jrxml nao encontrado, gerando PDF simplificado");
                 return gerarPdfSimplificado(parameters);
             }
         }
@@ -199,7 +192,7 @@ public class ContrachequeService {
         detailSection.addBand(detailBand);
         java.lang.reflect.Field detailField =
                 net.sf.jasperreports.engine.base.JRBaseReport.class.getDeclaredField("detailSection");
-        detailField.setAccessible(true);
+        detailField.setAccessible(true); // NOPMD - reflexao intencional para JasperReports
         detailField.set(design, detailSection);
 
         // Os valores já estão embutidos como staticText no band, então o preenchimento

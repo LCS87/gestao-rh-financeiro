@@ -206,7 +206,7 @@ public class TelefoniaProdutividadeService {
 
     private String classificarNr17(String tipoPausa) {
         if (tipoPausa == null) return "NAO_CLASSIFICADA";
-        String t = tipoPausa.toUpperCase();
+        String t = tipoPausa.toUpperCase(Locale.ROOT);
         if (t.contains("DESCANSO") || t.contains("PAUSA") || t.contains("NR17") || t.contains("INTERVALO")) return "PAUSA_DESCANSO";
         if (t.contains("ALMOCO") || t.contains("REFEICAO")) return "REFEICAO";
         if (t.contains("BANHEIRO") || t.contains("PESSOAL")) return "PESSOAL";

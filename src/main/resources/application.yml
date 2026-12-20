@@ -139,6 +139,14 @@ app:
       anos: ${LGPD_RETENCAO_CANDIDATOS_ANOS:2}
       cron: ${LGPD_RETENCAO_CANDIDATOS_CRON:0 45 2 * * *}
 
+  # Modulo 2 (Discadora/Produtividade) - integracao MIRROR-DB por API/adaptador (sem leitura direta de DB).
+  # login_history/work_break_history: contrato da API do MIRROR-DB ainda pendente.
+  mirror-db:
+    habilitado: ${MIRROR_DB_HABILITADO:false}
+    base-url: ${MIRROR_DB_BASE_URL:}
+    api-key: ${MIRROR_DB_API_KEY:}
+    timeout-ms: ${MIRROR_DB_TIMEOUT_MS:5000}
+
 operacao:
   custo:
     # Composicao gerencial do custo mensal por funcionario alocado.

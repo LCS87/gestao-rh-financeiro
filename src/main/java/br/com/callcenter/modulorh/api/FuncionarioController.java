@@ -1,8 +1,8 @@
 package br.com.callcenter.modulorh.api;
 
 import br.com.callcenter.modulorh.api.dto.FuncionarioDto;
+import br.com.callcenter.modulorh.api.dto.FuncionarioResponse;
 import br.com.callcenter.modulorh.application.FuncionarioService;
-import br.com.callcenter.modulorh.domain.entity.Funcionario;
 import br.com.callcenter.core.annotation.Audited;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -27,28 +27,28 @@ public class FuncionarioController {
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR','FINANCEIRO','TI')")
     @Audited(acao = "READ", tabela = "funcionarios")
-    public ResponseEntity<List<Funcionario>> listar() {
+    public ResponseEntity<List<FuncionarioResponse>> listar() {
         return ResponseEntity.ok(funcionarioService.listarTodos());
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','RH','SUPERVISOR','FINANCEIRO','TI')")
     @Audited(acao = "READ", tabela = "funcionarios")
-    public ResponseEntity<Funcionario> buscarPorId(@PathVariable UUID id) {
+    public ResponseEntity<FuncionarioResponse> buscarPorId(@PathVariable UUID id) {
         return ResponseEntity.ok(funcionarioService.buscarPorId(id));
     }
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','RH')")
-    public ResponseEntity<Funcionario> criar(@Valid @RequestBody FuncionarioDto dto) {
-        Funcionario criado = funcionarioService.criar(dto);
+    public ResponseEntity<FuncionarioResponse> criar(@Valid @RequestBody FuncionarioDto dto) {
+        FuncionarioResponse criado = funcionarioService.criar(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(criado);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','RH')")
-    public ResponseEntity<Funcionario> atualizar(@PathVariable UUID id,
-                                                 @Valid @RequestBody FuncionarioDto dto) {
+    public ResponseEntity<FuncionarioResponse> atualizar(@PathVariable UUID id,
+                                                         @Valid @RequestBody FuncionarioDto dto) {
         return ResponseEntity.ok(funcionarioService.atualizar(id, dto));
     }
 

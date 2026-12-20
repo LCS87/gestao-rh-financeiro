@@ -209,6 +209,13 @@
             <version>0.8.11</version>
             <scope>test</scope>
         </dependency>
+
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>1.3.0</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -273,7 +280,8 @@
                             <goal>report</goal>
                         </goals>
                     </execution>
-                    <!-- Piso atual (~21%): impede regressao e deve subir aos poucos ate 70%. -->
+                    <!-- Piso atual (~28.4% linhas / 4.28% branches em 19/12/2026):
+                         ratchet impede regressao e deve subir com os novos modulos ate 70%. -->
                     <execution>
                         <id>check</id>
                         <phase>verify</phase>
@@ -288,7 +296,12 @@
                                         <limit>
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.20</minimum>
+                                            <minimum>0.28</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.04</minimum>
                                         </limit>
                                     </limits>
                                 </rule>

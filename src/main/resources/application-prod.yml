@@ -1,19 +1,50 @@
 spring:
+  datasource:
+    # Credenciais obrigatorias em producao: sem fallback para valores de desenvolvimento.
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
   jpa:
     show-sql: false
     properties:
       hibernate:
         format_sql: false
-  
+
   flyway:
     enabled: true
     validate-on-migrate: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST}
 
 logging:
   level:
     root: WARN
     br.com.callcenter: INFO
     org.springframework: WARN
+    org.springframework.security: WARN
+    org.springframework.web: WARN
+    org.hibernate: WARN
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
+    org.hibernate.orm.jdbc.bind: WARN
+
+jwt:
+  secret: ${JWT_SECRET}
+
+jasypt:
+  encryptor:
+    password: ${JASYPT_PASSWORD}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  seed:
+    default-password: ${SEED_DEFAULT_PASSWORD}
+  lgpd:
+    encryption-key: ${LGPD_ENCRYPTION_KEY}
 
 server:
   error:

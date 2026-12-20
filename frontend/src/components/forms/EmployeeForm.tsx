@@ -10,7 +10,7 @@ import { Button } from '../ui/button';
 const employeeSchema = z.object({
   // 1. Informações Pessoais
   nome: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
-  cpf: z.string().regex(/^\d{3}\.\d{3}\.\d{3}-\d{2}$/, 'CPF inválido'),
+  cpf: z.string().regex(/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/, 'CPF inválido'),
   rg: z.string().optional(),
   orgaoEmissor: z.string().optional(),
   dataNascimento: z.string().min(1, 'Data de nascimento é obrigatória'),

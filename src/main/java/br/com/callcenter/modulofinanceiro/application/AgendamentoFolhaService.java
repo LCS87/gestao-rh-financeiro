@@ -57,17 +57,17 @@ public class AgendamentoFolhaService {
                     if (funcionarioEstavaAtivoNoPeriodo(funcionario, mesAnterior)) {
                         folhaPagamentoService.criarFolhaFuncionario(funcionario.getId(), mesAnterior);
                         geradas++;
-                        log.info("Folha gerada para funcionário {} - período {}", funcionario.getNome(), anoMes);
+                        log.info("Folha gerada para funcionário {} - período {}", funcionario.getId(), anoMes);
                     } else {
                         ignoradas++;
-                        log.debug("Funcionário {} não estava ativo no período {}", funcionario.getNome(), anoMes);
+                        log.debug("Funcionário {} não estava ativo no período {}", funcionario.getId(), anoMes);
                     }
                 } else {
                     ignoradas++;
-                    log.debug("Folha já existe para funcionário {} - período {}", funcionario.getNome(), anoMes);
+                    log.debug("Folha já existe para funcionário {} - período {}", funcionario.getId(), anoMes);
                 }
             } catch (Exception e) {
-                log.error("Erro ao gerar folha para funcionário {}: {}", funcionario.getNome(), e.getMessage());
+                log.error("Erro ao gerar folha para funcionário {}: {}", funcionario.getId(), e.getMessage());
             }
         }
         

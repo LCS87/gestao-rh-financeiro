@@ -11,7 +11,9 @@ import br.com.callcenter.modulorh.domain.entity.Funcionario;
 
 public interface FuncionarioRepository extends JpaRepository<Funcionario, UUID> {
 
-    Optional<Funcionario> findByCpf(String cpf);
+    Optional<Funcionario> findByCpfHash(String cpfHash);
+
+    java.util.List<Funcionario> findByDataDemissaoBeforeAndAnonimizadoEmIsNull(LocalDate limite);
 
     List<Funcionario> findByStatus(Funcionario.StatusFuncionario status);
 

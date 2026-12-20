@@ -70,10 +70,11 @@ server:
 logging:
   level:
     root: INFO
-    br.com.callcenter: DEBUG
-    org.springframework.security: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    br.com.callcenter: INFO
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
+    org.hibernate.orm.jdbc.bind: WARN
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
@@ -122,6 +123,21 @@ app:
     default-password: ${SEED_DEFAULT_PASSWORD:#{null}}
     rh-password: ${SEED_RH_PASSWORD:#{null}}
     financeiro-password: ${SEED_FINANCEIRO_PASSWORD:#{null}}
+  lgpd:
+    # Chave AES-256 (minimo 32 bytes) para criptografia de colunas sensiveis.
+    # Em producao, defina LGPD_ENCRYPTION_KEY (sem fallback).
+    encryption-key: ${LGPD_ENCRYPTION_KEY:dev-lgpd-encryption-key-not-for-production-32-bytes}
+    migracao-automatica: ${LGPD_MIGRACAO_AUTOMATICA:true}
+    retencao:
+      # Anonimizacao de ex-funcionarios e opt-in ate validacao juridica do prazo.
+      habilitada: ${LGPD_RETENCAO_HABILITADA:false}
+      anos: ${LGPD_RETENCAO_ANOS:5}
+      cron: ${LGPD_RETENCAO_CRON:0 30 2 * * *}
+    retencao-candidatos:
+      # Anonimizacao de candidatos sem consentimento/sem processo ativo (opt-in).
+      habilitada: ${LGPD_RETENCAO_CANDIDATOS_HABILITADA:false}
+      anos: ${LGPD_RETENCAO_CANDIDATOS_ANOS:2}
+      cron: ${LGPD_RETENCAO_CANDIDATOS_CRON:0 45 2 * * *}
 
 operacao:
   custo:

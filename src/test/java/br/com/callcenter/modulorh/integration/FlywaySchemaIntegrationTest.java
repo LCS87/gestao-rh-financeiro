@@ -12,8 +12,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase.Replace;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
 
+import br.com.callcenter.core.lgpd.LgpdCryptoService;
+import br.com.callcenter.core.lgpd.LgpdStringCryptoConverter;
 import br.com.callcenter.modulorh.domain.entity.Funcionario;
 import br.com.callcenter.modulorh.infrastructure.repository.FuncionarioRepository;
 
@@ -26,10 +29,14 @@ import br.com.callcenter.modulorh.infrastructure.repository.FuncionarioRepositor
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = Replace.NONE)
 @ContextConfiguration(initializers = PostgresIntegrationTest.Initializer.class)
+@Import({LgpdCryptoService.class, LgpdStringCryptoConverter.class})
 class FlywaySchemaIntegrationTest {
 
     @Autowired
     private FuncionarioRepository funcionarioRepository;
+
+    @Autowired
+    private LgpdCryptoService lgpdCryptoService;
 
     @Test
     @DisplayName("Flyway + Hibernate validate: entidades devem casar com o schema versionado")
@@ -45,6 +52,7 @@ class FlywaySchemaIntegrationTest {
         Funcionario f = new Funcionario();
         f.setNome("Operador Teste");
         f.setCpf("12345678900");
+        f.setCpfHash(lgpdCryptoService.hashCpf("12345678900"));
         f.setEmail("operador.teste@callcenter.local");
         f.setDataNascimento(LocalDate.of(1995, 5, 10));
         f.setDataAdmissao(LocalDate.of(2026, 1, 5));
@@ -53,7 +61,8 @@ class FlywaySchemaIntegrationTest {
 
         Funcionario salvo = funcionarioRepository.saveAndFlush(f);
         assertThat(salvo.getId()).isNotNull();
-        assertThat(funcionarioRepository.findByCpf("12345678900")).isPresent();
+        assertThat(salvo.getCpf()).isEqualTo("12345678900");
+        assertThat(funcionarioRepository.findByCpfHash(lgpdCryptoService.hashCpf("12345678900"))).isPresent();
         assertThat(funcionarioRepository.countByStatus(Funcionario.StatusFuncionario.ATIVO))
                 .isGreaterThanOrEqualTo(1);
 

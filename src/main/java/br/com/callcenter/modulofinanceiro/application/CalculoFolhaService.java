@@ -57,16 +57,69 @@ public class CalculoFolhaService {
             TipoParametroFolha.IRRF, competencia(folha));
 
         int dependentes = numeroDependentes != null ? numeroDependentes : 0;
-        BigDecimal baseCalculo = folha.getSalarioBase()
+        BigDecimal rendimentos = rendimentosTributaveis(folha);
+        BigDecimal inss = folha.getInss() != null ? folha.getInss() : BigDecimal.ZERO;
+
+        BigDecimal baseLegal = rendimentos
+            .subtract(inss)
+            .subtract(tabela.valor("DEDUCAO_DEPENDENTE").multiply(BigDecimal.valueOf(dependentes)))
+            .max(BigDecimal.ZERO);
+        BigDecimal imposto = calcularImpostoComReducao(baseLegal, rendimentos, tabela);
+
+        // O desconto simplificado substitui todas as deducoes legais; aplica-se
+        // a opcao mais vantajosa ao contribuinte (Receita Federal).
+        BigDecimal descontoSimplificado = tabela.valor("DESCONTO_SIMPLIFICADO");
+        if (descontoSimplificado.signum() > 0) {
+            BigDecimal baseSimplificada = rendimentos.subtract(descontoSimplificado).max(BigDecimal.ZERO);
+            BigDecimal impostoSimplificado = calcularImpostoComReducao(baseSimplificada, rendimentos, tabela);
+            imposto = imposto.min(impostoSimplificado);
+        }
+
+        folha.setIrrf(imposto.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP));
+        return folha;
+    }
+
+    private BigDecimal rendimentosTributaveis(FolhaPagamento folha) {
+        return folha.getSalarioBase()
             .add(folha.getHorasExtras() != null ? folha.getHorasExtras() : BigDecimal.ZERO)
             .add(folha.getAdicionalNoturno() != null ? folha.getAdicionalNoturno() : BigDecimal.ZERO)
             .add(folha.getComissoes() != null ? folha.getComissoes() : BigDecimal.ZERO)
-            .add(folha.getBonus() != null ? folha.getBonus() : BigDecimal.ZERO)
-            .subtract(folha.getInss() != null ? folha.getInss() : BigDecimal.ZERO)
-            .subtract(tabela.valor("DEDUCAO_DEPENDENTE").multiply(BigDecimal.valueOf(dependentes)));
+            .add(folha.getBonus() != null ? folha.getBonus() : BigDecimal.ZERO);
+    }
 
-        folha.setIrrf(calcularIRRF(baseCalculo, tabela));
-        return folha;
+    private BigDecimal calcularImpostoComReducao(BigDecimal baseCalculo, BigDecimal rendimentos,
+            TabelaFolha tabela) {
+        BigDecimal imposto = calcularIRRF(baseCalculo, tabela);
+        BigDecimal reducao = calcularReducaoIRRF(rendimentos, imposto, tabela);
+        return imposto.subtract(reducao).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Reducao do IRRF da Lei 15.270/2025 (vigente a partir de 2026).
+     * Tabelas anteriores nao possuem os parametros REDUCAO_* e resultam em reducao zero.
+     */
+    private BigDecimal calcularReducaoIRRF(BigDecimal rendimentos, BigDecimal imposto, TabelaFolha tabela) {
+        BigDecimal limiteIsencao = tabela.valor("REDUCAO_LIMITE_ISENCAO");
+        BigDecimal limiteParcial = tabela.valor("REDUCAO_LIMITE_PARCIAL");
+        BigDecimal valorMaximo = tabela.valor("REDUCAO_VALOR_MAXIMO");
+        BigDecimal valorFixo = tabela.valor("REDUCAO_VALOR_FIXO");
+        BigDecimal fator = tabela.valor("REDUCAO_FATOR");
+        if (limiteIsencao.signum() <= 0 || limiteParcial.signum() <= 0
+                || valorMaximo.signum() <= 0 || valorFixo.signum() <= 0 || fator.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+
+        if (rendimentos.compareTo(limiteIsencao) <= 0) {
+            return imposto.min(valorMaximo);
+        }
+        if (rendimentos.compareTo(limiteParcial) > 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal reducao = valorFixo.subtract(fator.multiply(rendimentos));
+        if (reducao.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+        return reducao.min(imposto).setScale(2, RoundingMode.HALF_UP);
     }
 
     public FolhaPagamento calcularFGTS(FolhaPagamento folha) {

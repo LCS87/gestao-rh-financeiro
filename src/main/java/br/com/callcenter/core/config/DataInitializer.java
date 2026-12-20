@@ -12,6 +12,9 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
+import org.springframework.util.StringUtils;
 
 @Configuration
 public class DataInitializer {
@@ -19,8 +22,8 @@ public class DataInitializer {
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
 
     /**
-     * Senha padrão do seed. Em produção, defina SEED_DEFAULT_PASSWORD obrigatoriamente
-     * (ou use as senhas específicas por papel) — o app recusa defaults em prod.
+     * Senha padrao do seed. Em producao, defina SEED_DEFAULT_PASSWORD obrigatoriamente
+     * (ou use as senhas especificas por papel) — o app recusa defaults em prod.
      */
     @Value("${app.seed.default-password:#{null}}")
     private String seedDefaultPassword;
@@ -31,13 +34,16 @@ public class DataInitializer {
     @Value("${app.seed.financeiro-password:#{null}}")
     private String seedFinanceiroPassword;
 
-    @Value("${spring.profiles.active:dev}")
-    private String activeProfile;
+    private final Environment environment;
+
+    public DataInitializer(Environment environment) {
+        this.environment = environment;
+    }
 
     @Bean
     public CommandLineRunner createDefaultUsers(UsuarioRepository usuarioRepository,
                                                 PasswordEncoder passwordEncoder,
-                                                br.com.callcenter.modulorh.infrastructure.repository.DepartamentoRepository deptRepository,
+                                                DepartamentoSeedPort departamentoSeedPort,
                                                 ParametroSistemaRepository parametroRepository) {
         return args -> {
             // 0. Inicializar Parâmetros do Sistema (Chaves Padrões)
@@ -66,25 +72,17 @@ public class DataInitializer {
                 log.info("Parâmetros do sistema iniciais criados");
             }
 
-            // 1. Criar Departamentos Predefinidos
-            String[] depts = {"Comercial", "TI", "BKO", "Renovação", "Pos-Venda", "Auditoria", "RH", "Financeiro", "Logistica"};
-            for (String nome : depts) {
-                if (!deptRepository.findByNome(nome).isPresent()) {
-                    br.com.callcenter.modulorh.domain.entity.Departamento d = new br.com.callcenter.modulorh.domain.entity.Departamento();
-                    d.setNome(nome);
-                    d.setDescricao("Departamento de " + nome);
-                    deptRepository.save(d);
-                    log.info("Departamento '{}' criado", nome);
-                }
-            }
+            // 1. Criar Departamentos Predefinidos (porta implementada por modulorh)
+            departamentoSeedPort.semearDepartamentosPadrao();
 
             // 2. Senha do seed: default apenas em dev; obrigatoria em producao
-            String defaultPassword = seedDefaultPassword != null ? seedDefaultPassword : "admin123";
-            if (isProducao() && seedDefaultPassword == null) {
+            if (isProducao() && !StringUtils.hasText(seedDefaultPassword)) {
                 throw new IllegalStateException(
                     "Em producao e obrigatorio definir app.seed.default-password (SEED_DEFAULT_PASSWORD). "
                     + "Seed com senha padrao 'admin123' nao e permitido.");
             }
+            String defaultPassword = StringUtils.hasText(seedDefaultPassword)
+                    ? seedDefaultPassword : "admin123";
 
             // 3. Criar TI (Controle Total)
             seedUser(usuarioRepository, passwordEncoder, "ti", Role.ROLE_TI, defaultPassword);
@@ -98,9 +96,9 @@ public class DataInitializer {
 
             // 6. Papeis de negocio RH e FINANCEIRO (faltavam no seed original)
             seedUser(usuarioRepository, passwordEncoder, "rh", Role.ROLE_RH,
-                    seedRhPassword != null ? seedRhPassword : defaultPassword);
+                    StringUtils.hasText(seedRhPassword) ? seedRhPassword : defaultPassword);
             seedUser(usuarioRepository, passwordEncoder, "financeiro", Role.ROLE_FINANCEIRO,
-                    seedFinanceiroPassword != null ? seedFinanceiroPassword : defaultPassword);
+                    StringUtils.hasText(seedFinanceiroPassword) ? seedFinanceiroPassword : defaultPassword);
 
             // 7. Criar Usuarios Comuns
             for (int i = 1; i <= 7; i++) {
@@ -142,6 +140,6 @@ public class DataInitializer {
     }
 
     private boolean isProducao() {
-        return "prod".equalsIgnoreCase(activeProfile) || "production".equalsIgnoreCase(activeProfile);
+        return environment.acceptsProfiles(Profiles.of("prod", "production"));
     }
 }

@@ -21,7 +21,7 @@ public class ParametroFolhaValor {
     @Column(nullable = false, length = 40)
     private String nome;
 
-    @Column(nullable = false, precision = 14, scale = 2)
+    @Column(nullable = false, precision = 20, scale = 6)
     private BigDecimal valor;
 
     protected ParametroFolhaValor() {

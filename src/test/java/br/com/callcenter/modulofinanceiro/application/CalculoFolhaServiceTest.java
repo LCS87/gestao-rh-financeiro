@@ -77,6 +77,46 @@ class CalculoFolhaServiceTest {
         assertThat(folha.getFgts()).isEqualByComparingTo(new BigDecimal("168.00"));
     }
 
+    @Test
+    void deveAplicarDescontoSimplificadoQuandoMaisVantajosoNaTabelaDeMaio2025() {
+        LocalDate competencia = LocalDate.of(2025, 5, 31);
+        when(parametroFolhaService.buscarVigente(TipoParametroFolha.IRRF, competencia))
+                .thenReturn(tabelaIrrfMaio2025());
+
+        FolhaPagamento folha = FolhaPagamento.builder()
+                .anoMes("2025-05")
+                .salarioBase(new BigDecimal("5000.00"))
+                .inss(new BigDecimal("509.60"))
+                .build();
+
+        service.calcularIRRF(folha, 0);
+
+        // Legal: 4490,40 x 22,5% - 675,49 = 334,85; simplificado: 4392,80 x 22,5% - 675,49 = 312,89
+        assertThat(folha.getIrrf()).isEqualByComparingTo("312.89");
+    }
+
+    @ParameterizedTest(name = "IRRF 2026 rendimentos {0}, INSS {1} = {2}")
+    @CsvSource({
+            "6000.00, 649.60, 382.88", // Exemplo 4 da Receita Federal (reducao parcial)
+            "5000.00, 509.60, 0.00",   // Exemplo 3 (simplificado + reducao integral)
+            "7607.20, 0.00, 1016.27"   // Exemplo 5 (acima de 7350, sem reducao, simplificado)
+    })
+    void deveCalcularIrrf2026ComReducaoDaLei15270(String salario, String inss, String esperado) {
+        LocalDate competencia = LocalDate.of(2026, 1, 31);
+        when(parametroFolhaService.buscarVigente(TipoParametroFolha.IRRF, competencia))
+                .thenReturn(tabelaIrrf2026());
+
+        FolhaPagamento folha = FolhaPagamento.builder()
+                .anoMes("2026-01")
+                .salarioBase(new BigDecimal(salario))
+                .inss(new BigDecimal(inss))
+                .build();
+
+        service.calcularIRRF(folha, 0);
+
+        assertThat(folha.getIrrf()).isEqualByComparingTo(new BigDecimal(esperado));
+    }
+
     private FolhaPagamento folha(String salario, String inss) {
         return FolhaPagamento.builder()
                 .anoMes("2024-05")
@@ -110,6 +150,43 @@ class CalculoFolhaServiceTest {
                         faixa("3751.05", "4664.68", "0.2250", "662.77"),
                         faixa("4664.68", null, "0.2750", "896.00")),
                 Map.of("DEDUCAO_DEPENDENTE", new BigDecimal("189.59")));
+    }
+
+    private TabelaFolha tabelaIrrfMaio2025() {
+        return new TabelaFolha(
+                TipoParametroFolha.IRRF,
+                LocalDate.of(2025, 5, 1),
+                LocalDate.of(2025, 12, 31),
+                List.of(
+                        faixa("0.00", "2428.80", "0.0000", "0"),
+                        faixa("2428.80", "2826.65", "0.0750", "182.16"),
+                        faixa("2826.65", "3751.05", "0.1500", "394.16"),
+                        faixa("3751.05", "4664.68", "0.2250", "675.49"),
+                        faixa("4664.68", null, "0.2750", "908.73")),
+                Map.of(
+                        "DEDUCAO_DEPENDENTE", new BigDecimal("189.59"),
+                        "DESCONTO_SIMPLIFICADO", new BigDecimal("607.20")));
+    }
+
+    private TabelaFolha tabelaIrrf2026() {
+        return new TabelaFolha(
+                TipoParametroFolha.IRRF,
+                LocalDate.of(2026, 1, 1),
+                LocalDate.of(2026, 12, 31),
+                List.of(
+                        faixa("0.00", "2428.80", "0.0000", "0"),
+                        faixa("2428.80", "2826.65", "0.0750", "182.16"),
+                        faixa("2826.65", "3751.05", "0.1500", "394.16"),
+                        faixa("3751.05", "4664.68", "0.2250", "675.49"),
+                        faixa("4664.68", null, "0.2750", "908.73")),
+                Map.of(
+                        "DEDUCAO_DEPENDENTE", new BigDecimal("189.59"),
+                        "DESCONTO_SIMPLIFICADO", new BigDecimal("607.20"),
+                        "REDUCAO_LIMITE_ISENCAO", new BigDecimal("5000.00"),
+                        "REDUCAO_LIMITE_PARCIAL", new BigDecimal("7350.00"),
+                        "REDUCAO_VALOR_MAXIMO", new BigDecimal("312.89"),
+                        "REDUCAO_VALOR_FIXO", new BigDecimal("978.62"),
+                        "REDUCAO_FATOR", new BigDecimal("0.133145")));
     }
 
     private TabelaFolha.Faixa faixa(String inferior, String superior, String aliquota, String deducao) {

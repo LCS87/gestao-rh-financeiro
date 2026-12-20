@@ -173,7 +173,100 @@ class RecrutamentoIntegrationTest {
         return lerJson(result).path("accessToken").asText();
     }
 
+    @Test
+    @DisplayName("M1 ATS: filtros, etapas, consentimento e curriculo")
+    void filtrosEtapasConsentimentoCurriculo() throws Exception {
+        String token = loginAdmin();
+        String suf = UUID.randomUUID().toString().substring(0, 8);
+        String cpf = String.format("%011d", Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 100_000_000_000L));
+
+        JsonNode vaga = lerJson(mockMvc.perform(post("/recrutamento/vagas")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"titulo":"Vaga Filtro %s","descricao":"vaga teste","status":"ABERTA","quantidadeVagas":1}
+                                """.formatted(suf)))
+                .andExpect(status().isCreated()).andReturn());
+        String vagaId = vaga.path("id").asText();
+
+        JsonNode candidato = lerJson(mockMvc.perform(post("/recrutamento/candidatos")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome":"Cand Filtro %s","cpf":"%s","email":"f.%s@t.local","cidade":"Recife","estado":"PE","fonte":"INDICACAO","consentimentoLgpd":false}
+                                """.formatted(suf, cpf, suf)))
+                .andExpect(status().isCreated()).andReturn());
+        String candidatoId = candidato.path("id").asText();
+        assertThat(candidato.path("consentimentoLgpd").asBoolean()).isFalse();
+
+        // filtros
+        JsonNode filtrados = lerJson(mockMvc.perform(get("/recrutamento/candidatos")
+                        .param("q", "Cand Filtro " + suf)
+                        .param("cidade", "Recife")
+                        .param("fonte", "INDICACAO")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(filtrados.toString()).contains(candidatoId);
+
+        JsonNode vagasFiltradas = lerJson(mockMvc.perform(get("/recrutamento/vagas")
+                        .param("q", "Filtro " + suf)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(vagasFiltradas.toString()).contains(vagaId);
+
+        // consentimento
+        JsonNode consentido = lerJson(mockMvc.perform(post("/recrutamento/candidatos/{id}/consentimento", candidatoId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"consentimentoLgpd\":true,\"origem\":\"formulario_web\",\"versao\":\"v1\"}"))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(consentido.path("consentimentoLgpd").asBoolean()).isTrue();
+        assertThat(consentido.path("consentimentoOrigem").asText()).isEqualTo("formulario_web");
+        assertThat(consentido.path("consentimentoVersao").asText()).isEqualTo("v1");
+        assertThat(consentido.path("consentimentoEm").asText()).isNotBlank();
+
+        // candidatura + etapas
+        JsonNode candidatura = lerJson(mockMvc.perform(post("/recrutamento/candidaturas")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"vagaId\":\"%s\",\"candidatoId\":\"%s\",\"origem\":\"SITE\"}".formatted(vagaId, candidatoId)))
+                .andExpect(status().isCreated()).andReturn());
+        String candidaturaId = candidatura.path("id").asText();
+
+        JsonNode etapas = lerJson(mockMvc.perform(get("/recrutamento/candidaturas/{id}/etapas", candidaturaId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(etapas.isArray()).isTrue();
+        assertThat(etapas.size()).isGreaterThanOrEqualTo(5);
+        String etapaId = etapas.get(0).path("id").asText();
+
+        JsonNode etapaAtualizada = lerJson(mockMvc.perform(patch("/recrutamento/candidaturas/{id}/etapas/{etapaId}", candidaturaId, etapaId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"CONCLUIDA\",\"resultado\":\"APROVADO\",\"observacoes\":\"ok\"}"))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(etapaAtualizada.path("status").asText()).isEqualTo("CONCLUIDA");
+
+        JsonNode novaEtapa = lerJson(mockMvc.perform(post("/recrutamento/candidaturas/{id}/etapas", candidaturaId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"DINAMICA\",\"status\":\"PENDENTE\",\"observacoes\":\"extra\"}"))
+                .andExpect(status().isCreated()).andReturn());
+        assertThat(novaEtapa.path("nome").asText()).isEqualTo("DINAMICA");
+
+        // upload curriculo
+        org.springframework.mock.web.MockMultipartFile arquivo = new org.springframework.mock.web.MockMultipartFile(
+                "arquivo", "cv.pdf", "application/pdf", "pdf-fake".getBytes(StandardCharsets.UTF_8));
+        JsonNode comCurriculo = lerJson(mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/recrutamento/candidatos/{id}/curriculo", candidatoId)
+                        .file(arquivo)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(comCurriculo.path("curriculoNome").asText()).isEqualTo("cv.pdf");
+        assertThat(comCurriculo.path("curriculoUrl").asText()).contains("curriculos");
+    }
+
     private JsonNode lerJson(MvcResult result) throws Exception {
         return objectMapper.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
     }
 }
+

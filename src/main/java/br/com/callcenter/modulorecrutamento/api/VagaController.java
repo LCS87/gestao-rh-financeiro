@@ -1,5 +1,6 @@
 package br.com.callcenter.modulorecrutamento.api;
 
+import br.com.callcenter.modulorecrutamento.api.dto.PageResponse;
 import br.com.callcenter.modulorecrutamento.api.dto.VagaRequest;
 import br.com.callcenter.modulorecrutamento.api.dto.VagaResponse;
 import br.com.callcenter.modulorecrutamento.application.RecrutamentoService;
@@ -26,6 +27,15 @@ public class VagaController {
     public ResponseEntity<List<VagaResponse>> listar(@RequestParam(required = false) VagaStatus status,
                                                     @RequestParam(required = false) String q) {
         return ResponseEntity.ok(service.listarVagas(status, q));
+    }
+
+    @GetMapping("/paginado")
+    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    public ResponseEntity<PageResponse<VagaResponse>> listarPaginado(@RequestParam(required = false) VagaStatus status,
+                                                                    @RequestParam(required = false) String q,
+                                                                    @RequestParam(defaultValue = "0") int page,
+                                                                    @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(PageResponse.of(service.listarVagas(status, q), page, size));
     }
 
     @GetMapping("/{id}")

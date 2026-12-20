@@ -3,6 +3,7 @@ package br.com.callcenter.modulorecrutamento.api;
 import br.com.callcenter.modulorecrutamento.api.dto.CandidatoRequest;
 import br.com.callcenter.modulorecrutamento.api.dto.CandidatoResponse;
 import br.com.callcenter.modulorecrutamento.api.dto.ConsentimentoCandidatoRequest;
+import br.com.callcenter.modulorecrutamento.api.dto.PageResponse;
 import br.com.callcenter.modulorecrutamento.application.RecrutamentoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,17 @@ public class CandidatoController {
                                                           @RequestParam(required = false) String cidade,
                                                           @RequestParam(required = false) String fonte) {
         return ResponseEntity.ok(service.listarCandidatos(bancoTalentos, q, cidade, fonte));
+    }
+
+    @GetMapping("/paginado")
+    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    public ResponseEntity<PageResponse<CandidatoResponse>> listarPaginado(@RequestParam(required = false) Boolean bancoTalentos,
+                                                                          @RequestParam(required = false) String q,
+                                                                          @RequestParam(required = false) String cidade,
+                                                                          @RequestParam(required = false) String fonte,
+                                                                          @RequestParam(defaultValue = "0") int page,
+                                                                          @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(PageResponse.of(service.listarCandidatos(bancoTalentos, q, cidade, fonte), page, size));
     }
 
     @GetMapping("/{id}")

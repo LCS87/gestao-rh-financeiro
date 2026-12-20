@@ -32,6 +32,17 @@ public class CandidaturaController {
         return ResponseEntity.ok(service.listarCandidaturas(vagaId, status, q));
     }
 
+    @GetMapping("/paginado")
+    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    public ResponseEntity<PageResponse<CandidaturaResponse>> listarPaginado(
+            @RequestParam(required = false) UUID vagaId,
+            @RequestParam(required = false) CandidaturaStatus status,
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(PageResponse.of(service.listarCandidaturas(vagaId, status, q), page, size));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','RH')")
     public ResponseEntity<CandidaturaResponse> buscar(@PathVariable UUID id) {

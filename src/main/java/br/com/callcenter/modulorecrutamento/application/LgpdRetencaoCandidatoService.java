@@ -79,9 +79,14 @@ public class LgpdRetencaoCandidatoService {
         c.setEstado(null);
         c.setLinkedinUrl(null);
         c.setCurriculoUrl(null);
+        c.setCurriculoNome(null);
         c.setObservacoes(null);
         c.setConsentimentoLgpd(false);
         c.setConsentimentoEm(null);
+        c.setConsentimentoOrigem(null);
+        c.setConsentimentoVersao(null);
+        c.setConsentimentoEvidenciaUrl(null);
+        c.setConsentimentoEvidenciaNome(null);
         c.setAnonimizadoEm(hoje);
     }
 }

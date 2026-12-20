@@ -24,5 +24,6 @@ public record VagaRequest(
         VagaStatus status,
         LocalDate dataAbertura,
         LocalDate dataFechamento,
-        UUID responsavelId
+        UUID responsavelId,
+        String etapasTemplate
 ) {}

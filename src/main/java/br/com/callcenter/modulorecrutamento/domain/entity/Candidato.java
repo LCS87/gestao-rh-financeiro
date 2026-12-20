@@ -69,6 +69,12 @@ public class Candidato {
     @Column(name = "consentimento_versao", length = 60)
     private String consentimentoVersao;
 
+    @Column(name = "consentimento_evidencia_url", length = 500)
+    private String consentimentoEvidenciaUrl;
+
+    @Column(name = "consentimento_evidencia_nome")
+    private String consentimentoEvidenciaNome;
+
     @Column(name = "curriculo_nome")
     private String curriculoNome;
 

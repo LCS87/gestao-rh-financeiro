@@ -82,6 +82,7 @@ public class RecrutamentoService {
         v.setDataAbertura(req.dataAbertura() == null ? (v.getDataAbertura() == null ? LocalDate.now() : v.getDataAbertura()) : req.dataAbertura());
         v.setDataFechamento(req.dataFechamento());
         v.setResponsavelId(req.responsavelId());
+        v.setEtapasTemplate(texto(req.etapasTemplate()));
     }
 
     // --- Candidatos ---
@@ -199,17 +200,19 @@ public class RecrutamentoService {
             throw new BusinessException("Candidato já inscrito nesta vaga");
         });
 
+        List<String> etapas = parseEtapasTemplate(vaga.getEtapasTemplate());
+        String etapaInicial = etapas.isEmpty() ? "TRIAGEM" : etapas.get(0);
         Candidatura c = new Candidatura();
         c.setVagaId(req.vagaId());
         c.setCandidatoId(req.candidatoId());
         c.setOrigem(texto(req.origem()));
         c.setObservacoes(texto(req.observacoes()));
         c.setStatus(CandidaturaStatus.TRIAGEM);
-        c.setEtapaAtual("TRIAGEM");
+        c.setEtapaAtual(etapaInicial);
         c.setDataInscricao(LocalDate.now());
         c.setDataUltimaMovimentacao(LocalDateTime.now());
         Candidatura salva = candidaturaRepository.save(c);
-        criarEtapasPadrao(salva.getId());
+        criarEtapasPadrao(salva.getId(), vaga.getEtapasTemplate());
         return toCandidaturaResponse(salva);
     }
 
@@ -408,10 +411,15 @@ public class RecrutamentoService {
         c.setConsentimentoOrigem(texto(req.origem()));
         c.setConsentimentoVersao(texto(req.versao()));
         c.setConsentimentoEm(consentimento ? LocalDateTime.now() : null);
-        if (!consentimento) {
-            c.setConsentimentoOrigem(texto(req.origem()));
-            c.setConsentimentoVersao(texto(req.versao()));
-        }
+        return CandidatoResponse.from(candidatoRepository.save(c));
+    }
+
+    @Transactional
+    public CandidatoResponse registrarEvidenciaConsentimento(UUID candidatoId, String nomeArquivo, String urlOuCaminho) {
+        Candidato c = candidatoRepository.findById(candidatoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidato n�o encontrado"));
+        c.setConsentimentoEvidenciaNome(texto(nomeArquivo));
+        c.setConsentimentoEvidenciaUrl(texto(urlOuCaminho));
         return CandidatoResponse.from(candidatoRepository.save(c));
     }
 
@@ -464,18 +472,32 @@ public class RecrutamentoService {
     }
 
     // --- helpers ---
-    private void criarEtapasPadrao(UUID candidaturaId) {
-        String[] nomes = {"TRIAGEM", "ENTREVISTA", "TESTE", "OFERTA", "ADMISSAO"};
+    private void criarEtapasPadrao(UUID candidaturaId, String template) {
+        List<String> nomes = parseEtapasTemplate(template);
         int ordem = 1;
         for (String nome : nomes) {
             CandidaturaEtapa etapa = new CandidaturaEtapa();
             etapa.setCandidaturaId(candidaturaId);
             etapa.setNome(nome);
             etapa.setOrdem(ordem++);
-            etapa.setStatus("TRIAGEM".equals(nome) ? EtapaCandidaturaStatus.EM_ANDAMENTO : EtapaCandidaturaStatus.PENDENTE);
-            if ("TRIAGEM".equals(nome)) etapa.setDataInicio(LocalDateTime.now());
+            boolean primeira = ordem == 2;
+            etapa.setStatus(primeira ? EtapaCandidaturaStatus.EM_ANDAMENTO : EtapaCandidaturaStatus.PENDENTE);
+            if (primeira) etapa.setDataInicio(LocalDateTime.now());
             candidaturaEtapaRepository.save(etapa);
         }
+    }
+
+    private List<String> parseEtapasTemplate(String template) {
+        String[] padrao = {"TRIAGEM", "ENTREVISTA", "TESTE", "OFERTA", "ADMISSAO"};
+        if (template == null || template.isBlank()) return new ArrayList<>(Arrays.asList(padrao));
+        List<String> nomes = Arrays.stream(template.split("[,;\\n]"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(s -> s.toUpperCase().replaceAll("[^A-Z0-9_ ]", "").replace(' ', '_'))
+                .filter(s -> !s.isEmpty())
+                .distinct()
+                .toList();
+        return nomes.isEmpty() ? new ArrayList<>(Arrays.asList(padrao)) : new ArrayList<>(nomes);
     }
 
     private void sincronizarEtapas(Candidatura c) {

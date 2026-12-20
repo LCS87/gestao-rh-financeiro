@@ -106,4 +106,21 @@ public class CandidatoController {
             throw new RuntimeException("Erro ao salvar currículo: " + e.getMessage(), e);
         }
     }
+
+    @PostMapping(value = "/{id}/consentimento/evidencia", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    public ResponseEntity<CandidatoResponse> uploadEvidenciaConsentimento(@PathVariable UUID id,
+                                                                          @RequestParam("arquivo") MultipartFile arquivo) {
+        try {
+            Path dir = Paths.get("./documentos/consentimentos", id.toString());
+            Files.createDirectories(dir);
+            String nomeSeguro = arquivo.getOriginalFilename() == null ? "evidencia" : arquivo.getOriginalFilename().replaceAll("[^a-zA-Z0-9._-]", "_");
+            String nomeArquivo = UUID.randomUUID() + "_" + nomeSeguro;
+            Path destino = dir.resolve(nomeArquivo);
+            Files.copy(arquivo.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
+            return ResponseEntity.ok(service.registrarEvidenciaConsentimento(id, arquivo.getOriginalFilename(), destino.toString()));
+        } catch (IOException e) {
+            throw new RuntimeException("Erro ao salvar evidência de consentimento: " + e.getMessage(), e);
+        }
+    }
 }

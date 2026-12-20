@@ -67,6 +67,9 @@ public class Vaga {
     @Column(name = "responsavel_id")
     private UUID responsavelId;
 
+    @Column(name = "etapas_template", columnDefinition = "TEXT")
+    private String etapasTemplate;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

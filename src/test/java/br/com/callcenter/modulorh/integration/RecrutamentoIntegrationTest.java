@@ -184,10 +184,11 @@ class RecrutamentoIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"titulo":"Vaga Filtro %s","descricao":"vaga teste","status":"ABERTA","quantidadeVagas":1}
+                                {"titulo":"Vaga Filtro %s","descricao":"vaga teste","status":"ABERTA","quantidadeVagas":1,"etapasTemplate":"TRIAGEM,ENTREVISTA,OFERTA"}
                                 """.formatted(suf)))
                 .andExpect(status().isCreated()).andReturn());
         String vagaId = vaga.path("id").asText();
+        assertThat(vaga.path("etapasTemplate").asText()).isEqualTo("TRIAGEM,ENTREVISTA,OFERTA");
 
         JsonNode candidato = lerJson(mockMvc.perform(post("/recrutamento/candidatos")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
@@ -237,7 +238,7 @@ class RecrutamentoIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk()).andReturn());
         assertThat(etapas.isArray()).isTrue();
-        assertThat(etapas.size()).isGreaterThanOrEqualTo(5);
+        assertThat(etapas.size()).isEqualTo(3); // template da vaga: TRIAGEM,ENTREVISTA,OFERTA
         String etapaId = etapas.get(0).path("id").asText();
 
         JsonNode etapaAtualizada = lerJson(mockMvc.perform(patch("/recrutamento/candidaturas/{id}/etapas/{etapaId}", candidaturaId, etapaId)
@@ -254,6 +255,16 @@ class RecrutamentoIntegrationTest {
                 .andExpect(status().isCreated()).andReturn());
         assertThat(novaEtapa.path("nome").asText()).isEqualTo("DINAMICA");
 
+        // evidencia consentimento
+        org.springframework.mock.web.MockMultipartFile evidencia = new org.springframework.mock.web.MockMultipartFile(
+                "arquivo", "consentimento.pdf", "application/pdf", "evidencia".getBytes(StandardCharsets.UTF_8));
+        JsonNode comEvidencia = lerJson(mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/recrutamento/candidatos/{id}/consentimento/evidencia", candidatoId)
+                        .file(evidencia)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(comEvidencia.path("consentimentoEvidenciaNome").asText()).isEqualTo("consentimento.pdf");
+        assertThat(comEvidencia.path("consentimentoEvidenciaUrl").asText()).contains("consentimentos");
+
         // upload curriculo
         org.springframework.mock.web.MockMultipartFile arquivo = new org.springframework.mock.web.MockMultipartFile(
                 "arquivo", "cv.pdf", "application/pdf", "pdf-fake".getBytes(StandardCharsets.UTF_8));
@@ -269,4 +280,5 @@ class RecrutamentoIntegrationTest {
         return objectMapper.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
     }
 }
+
 

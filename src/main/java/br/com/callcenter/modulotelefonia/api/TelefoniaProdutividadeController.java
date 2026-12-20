@@ -67,4 +67,28 @@ public class TelefoniaProdutividadeController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fim) {
         return ResponseEntity.ok(service.sincronizarChamadas(inicio, fim));
     }
+
+    @PostMapping("/sessoes")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
+    public ResponseEntity<DiscadorSessaoResponse> registrarSessao(@RequestBody DiscadorSessaoRequest request) {
+        return ResponseEntity.ok(service.registrarSessaoManual(request));
+    }
+
+    @PostMapping("/pausas")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
+    public ResponseEntity<DiscadorPausaResponse> registrarPausa(@RequestBody DiscadorPausaRequest request) {
+        return ResponseEntity.ok(service.registrarPausaManual(request));
+    }
+
+    @PostMapping("/chamadas")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
+    public ResponseEntity<DiscadorChamadaResponse> registrarChamada(@RequestBody DiscadorChamadaRequest request) {
+        return ResponseEntity.ok(service.registrarChamadaManual(request));
+    }
+
+    @PostMapping("/agentes/vinculos")
+    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    public ResponseEntity<DiscadorAgenteFuncionarioResponse> vincularAgente(@RequestBody DiscadorAgenteFuncionarioRequest request) {
+        return ResponseEntity.ok(service.vincularAgente(request));
+    }
 }

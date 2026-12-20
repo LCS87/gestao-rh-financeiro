@@ -12,6 +12,7 @@ public class DiscadorPausa {
     @Column(name="inicio_at") private LocalDateTime inicioAt;
     @Column(name="fim_at") private LocalDateTime fimAt;
     @Column(name="duracao_segundos") private Integer duracaoSegundos;
+    @Column(name="classificacao_nr17",length=40) private String classificacaoNr17;
     @Column(name="payload_hash",length=64) private String payloadHash;
     @Column(name="created_at",nullable=false) private LocalDateTime createdAt;
     @Column(name="updated_at",nullable=false) private LocalDateTime updatedAt;

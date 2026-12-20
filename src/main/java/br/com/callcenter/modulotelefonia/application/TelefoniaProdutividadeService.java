@@ -11,6 +11,7 @@ public class TelefoniaProdutividadeService {
     private final DiscadorSessaoRepository sessaoRepository;
     private final DiscadorPausaRepository pausaRepository;
     private final DiscadorChamadaRepository chamadaRepository;
+    private final DiscadorAgenteFuncionarioRepository agenteFuncionarioRepository;
     private final MirrorDbClient mirrorDbClient;
 
     @Transactional(readOnly = true)
@@ -50,6 +51,7 @@ public class TelefoniaProdutividadeService {
             e.setLoginAt(dt(m, "login_at", "loginAt", "started_at", "start"));
             e.setLogoutAt(dt(m, "logout_at", "logoutAt", "ended_at", "end"));
             e.setDuracaoSegundos(intv(m, "duracao_segundos", "duration", "duration_seconds"));
+            e.setFuncionarioId(resolveFuncionario(null, e.getAgentId(), "MIRROR_DB"));
             e.setPayloadHash(hash(m));
             sessaoRepository.save(e); if (novo) ins++; else upd++;
         }
@@ -71,6 +73,8 @@ public class TelefoniaProdutividadeService {
             e.setInicioAt(dt(m, "inicio_at", "work_break_interval_start", "started_at", "start"));
             e.setFimAt(dt(m, "fim_at", "work_break_interval_end", "ended_at", "end"));
             e.setDuracaoSegundos(intv(m, "duracao_segundos", "duration", "duration_seconds"));
+            e.setClassificacaoNr17(classificarNr17(e.getTipoPausa()));
+            e.setFuncionarioId(resolveFuncionario(null, e.getAgentId(), "MIRROR_DB"));
             e.setPayloadHash(hash(m));
             pausaRepository.save(e); if (novo) ins++; else upd++;
         }
@@ -96,14 +100,76 @@ public class TelefoniaProdutividadeService {
             e.setDuracaoSegundos(intv(m, "duracao_segundos", "duration", "billsec", "duration_seconds"));
             e.setCampanha(str(m, "campanha", "campaign", "campaign_name"));
             e.setQualificacao(str(m, "qualificacao", "qualification", "disposition"));
+            e.setFuncionarioId(resolveFuncionario(null, e.getAgentId(), "MIRROR_DB"));
             e.setPayloadHash(hash(m));
             chamadaRepository.save(e); if (novo) ins++; else upd++;
         }
         return new SyncResultadoResponse(mirrorDbClient.nomeFonte(), dados.size(), ins, upd, "Sincronizacao de chamadas concluida");
     }
 
+    @Transactional
+    public DiscadorSessaoResponse registrarSessaoManual(DiscadorSessaoRequest req) {
+        DiscadorSessao e = (req.externalId() != null ? sessaoRepository.findBySourceAndExternalId("MANUAL", req.externalId()).orElse(null) : null);
+        if (e == null) e = new DiscadorSessao();
+        e.setSource("MANUAL"); e.setExternalId(req.externalId()); e.setAgentId(req.agentId()); e.setAgentName(req.agentName());
+        e.setFuncionarioId(resolveFuncionario(req.funcionarioId(), req.agentId(), "MANUAL"));
+        e.setLoginAt(req.loginAt()); e.setLogoutAt(req.logoutAt()); e.setDuracaoSegundos(req.duracaoSegundos());
+        e.setStatus(req.status() == null ? "REGISTRADO" : req.status());
+        return toResp(sessaoRepository.save(e));
+    }
+    @Transactional
+    public DiscadorPausaResponse registrarPausaManual(DiscadorPausaRequest req) {
+        DiscadorPausa e = (req.externalId() != null ? pausaRepository.findBySourceAndExternalId("MANUAL", req.externalId()).orElse(null) : null);
+        if (e == null) e = new DiscadorPausa();
+        e.setSource("MANUAL"); e.setExternalId(req.externalId()); e.setAgentId(req.agentId()); e.setAgentName(req.agentName());
+        e.setFuncionarioId(resolveFuncionario(req.funcionarioId(), req.agentId(), "MANUAL"));
+        e.setTipoPausa(req.tipoPausa()); e.setInicioAt(req.inicioAt()); e.setFimAt(req.fimAt()); e.setDuracaoSegundos(req.duracaoSegundos());
+        e.setClassificacaoNr17(classificarNr17(req.tipoPausa()));
+        return toResp(pausaRepository.save(e));
+    }
+    @Transactional
+    public DiscadorChamadaResponse registrarChamadaManual(DiscadorChamadaRequest req) {
+        DiscadorChamada e = (req.externalId() != null ? chamadaRepository.findBySourceAndExternalId("MANUAL", req.externalId()).orElse(null) : null);
+        if (e == null) e = new DiscadorChamada();
+        e.setSource("MANUAL"); e.setExternalId(req.externalId()); e.setAgentId(req.agentId()); e.setAgentName(req.agentName());
+        e.setFuncionarioId(resolveFuncionario(req.funcionarioId(), req.agentId(), "MANUAL"));
+        e.setTelefone(req.telefone()); e.setDirecao(req.direcao()); e.setStatus(req.status());
+        e.setInicioAt(req.inicioAt()); e.setFimAt(req.fimAt()); e.setDuracaoSegundos(req.duracaoSegundos());
+        e.setCampanha(req.campanha()); e.setQualificacao(req.qualificacao());
+        return toResp(chamadaRepository.save(e));
+    }
+    @Transactional
+    public DiscadorAgenteFuncionarioResponse vincularAgente(DiscadorAgenteFuncionarioRequest req) {
+        DiscadorAgenteFuncionario e = agenteFuncionarioRepository.findBySourceAndAgentId(req.source() == null ? "MIRROR_DB" : req.source(), req.agentId()).orElse(null);
+        if (e == null) e = new DiscadorAgenteFuncionario();
+        e.setSource(req.source() == null ? "MIRROR_DB" : req.source());
+        e.setAgentId(req.agentId()); e.setAgentName(req.agentName()); e.setFuncionarioId(req.funcionarioId());
+        e.setAtivo(req.ativo() == null || req.ativo()); e.setObservacoes(req.observacoes());
+        e = agenteFuncionarioRepository.save(e);
+        return new DiscadorAgenteFuncionarioResponse(e.getId(), e.getSource(), e.getAgentId(), e.getAgentName(), e.getFuncionarioId(), e.getAtivo(), e.getObservacoes());
+    }
+
+    private UUID resolveFuncionario(UUID funcionarioId, String agentId, String source) {
+        if (funcionarioId != null) return funcionarioId;
+        if (agentId == null || agentId.isBlank()) return null;
+        return agenteFuncionarioRepository.findBySourceAndAgentId(source, agentId)
+                .or(() -> agenteFuncionarioRepository.findBySourceAndAgentId("MIRROR_DB", agentId))
+                .filter(DiscadorAgenteFuncionario::getAtivo)
+                .map(DiscadorAgenteFuncionario::getFuncionarioId).orElse(null);
+    }
+
+    private String classificarNr17(String tipoPausa) {
+        if (tipoPausa == null) return "NAO_CLASSIFICADA";
+        String t = tipoPausa.toUpperCase();
+        if (t.contains("DESCANSO") || t.contains("PAUSA") || t.contains("NR17") || t.contains("INTERVALO")) return "PAUSA_DESCANSO";
+        if (t.contains("ALMOCO") || t.contains("REFEICAO")) return "REFEICAO";
+        if (t.contains("BANHEIRO") || t.contains("PESSOAL")) return "PESSOAL";
+        if (t.contains("TREIN") || t.contains("FEEDBACK")) return "TREINAMENTO";
+        return "OUTRA";
+    }
+
     private DiscadorSessaoResponse toResp(DiscadorSessao s){ return new DiscadorSessaoResponse(s.getId(), s.getSource(), s.getExternalId(), s.getAgentId(), s.getAgentName(), s.getFuncionarioId(), s.getLoginAt(), s.getLogoutAt(), s.getDuracaoSegundos(), s.getStatus()); }
-    private DiscadorPausaResponse toResp(DiscadorPausa p){ return new DiscadorPausaResponse(p.getId(), p.getSource(), p.getExternalId(), p.getAgentId(), p.getAgentName(), p.getFuncionarioId(), p.getTipoPausa(), p.getInicioAt(), p.getFimAt(), p.getDuracaoSegundos()); }
+    private DiscadorPausaResponse toResp(DiscadorPausa p){ return new DiscadorPausaResponse(p.getId(), p.getSource(), p.getExternalId(), p.getAgentId(), p.getAgentName(), p.getFuncionarioId(), p.getTipoPausa(), p.getClassificacaoNr17(), p.getInicioAt(), p.getFimAt(), p.getDuracaoSegundos()); }
     private DiscadorChamadaResponse toResp(DiscadorChamada c){ return new DiscadorChamadaResponse(c.getId(), c.getSource(), c.getExternalId(), c.getAgentId(), c.getAgentName(), c.getFuncionarioId(), c.getTelefone(), c.getDirecao(), c.getStatus(), c.getInicioAt(), c.getFimAt(), c.getDuracaoSegundos(), c.getCampanha(), c.getQualificacao()); }
 
     private String str(Map<String,Object> m, String... keys){ for(String k:keys){ Object v=m.get(k); if(v!=null && !String.valueOf(v).isBlank()) return String.valueOf(v);} return null; }

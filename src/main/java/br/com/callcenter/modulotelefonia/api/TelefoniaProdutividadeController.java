@@ -44,6 +44,22 @@ public class TelefoniaProdutividadeController {
         return ResponseEntity.ok(service.indicadores(inicio, fim));
     }
 
+    @GetMapping("/produtividade/agentes")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
+    public ResponseEntity<List<ProdutividadeAgenteResponse>> produtividadeAgentes(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime inicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fim) {
+        return ResponseEntity.ok(service.resumoProdutividadePorAgente(inicio, fim));
+    }
+
+    @GetMapping("/nr17/resumo")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
+    public ResponseEntity<List<Nr17ResumoResponse>> nr17Resumo(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime inicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fim) {
+        return ResponseEntity.ok(service.resumoNr17(inicio, fim));
+    }
+
     @PostMapping("/sincronizar/sessoes")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<SyncResultadoResponse> syncSessoes(

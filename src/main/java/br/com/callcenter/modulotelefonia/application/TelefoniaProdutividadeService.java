@@ -195,6 +195,88 @@ public class TelefoniaProdutividadeService {
         return new DiscadorAgenteFuncionarioResponse(e.getId(), e.getSource(), e.getAgentId(), e.getAgentName(), e.getFuncionarioId(), e.getAtivo(), e.getObservacoes());
     }
 
+    @Transactional(readOnly = true)
+    public List<ProdutividadeAgenteResponse> resumoProdutividadePorAgente(LocalDateTime inicio, LocalDateTime fim) {
+        List<DiscadorSessao> sessoes = sessaoRepository.findByLoginAtBetweenOrderByLoginAtDesc(inicio, fim);
+        List<DiscadorPausa> pausas = pausaRepository.findByInicioAtBetweenOrderByInicioAtDesc(inicio, fim);
+        List<DiscadorChamada> chamadas = chamadaRepository.findByInicioAtBetweenOrderByInicioAtDesc(inicio, fim);
+
+        Map<String, ProdAgg> map = new LinkedHashMap<>();
+        for (DiscadorSessao s : sessoes) {
+            ProdAgg a = map.computeIfAbsent(chave(s.getFuncionarioId(), s.getAgentId(), s.getAgentName()), k -> new ProdAgg(s.getFuncionarioId(), s.getAgentId(), s.getAgentName()));
+            a.totalSessoes++; a.tempoLogadoSegundos += nullToZero(s.getDuracaoSegundos());
+            if (a.agentName == null) a.agentName = s.getAgentName();
+        }
+        for (DiscadorPausa p : pausas) {
+            ProdAgg a = map.computeIfAbsent(chave(p.getFuncionarioId(), p.getAgentId(), p.getAgentName()), k -> new ProdAgg(p.getFuncionarioId(), p.getAgentId(), p.getAgentName()));
+            a.totalPausas++; a.tempoPausaSegundos += nullToZero(p.getDuracaoSegundos());
+            if (a.agentName == null) a.agentName = p.getAgentName();
+        }
+        for (DiscadorChamada c : chamadas) {
+            ProdAgg a = map.computeIfAbsent(chave(c.getFuncionarioId(), c.getAgentId(), c.getAgentName()), k -> new ProdAgg(c.getFuncionarioId(), c.getAgentId(), c.getAgentName()));
+            a.totalChamadas++; a.tempoFaladoSegundos += nullToZero(c.getDuracaoSegundos());
+            if ("ATENDIDA".equalsIgnoreCase(c.getStatus()) || "ANSWERED".equalsIgnoreCase(c.getStatus())) a.chamadasAtendidas++;
+            if (a.agentName == null) a.agentName = c.getAgentName();
+        }
+
+        List<ProdutividadeAgenteResponse> out = new ArrayList<>();
+        for (ProdAgg a : map.values()) {
+            long tma = a.chamadasAtendidas == 0 ? 0 : a.tempoFaladoSegundos / a.chamadasAtendidas;
+            out.add(new ProdutividadeAgenteResponse(a.funcionarioId, a.agentId, a.agentName, a.totalSessoes, a.tempoLogadoSegundos,
+                    a.totalPausas, a.tempoPausaSegundos, a.totalChamadas, a.chamadasAtendidas, a.tempoFaladoSegundos, tma));
+        }
+        out.sort(Comparator.comparingLong(ProdutividadeAgenteResponse::tempoFaladoSegundos).reversed());
+        return out;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Nr17ResumoResponse> resumoNr17(LocalDateTime inicio, LocalDateTime fim) {
+        List<DiscadorPausa> pausas = pausaRepository.findByInicioAtBetweenOrderByInicioAtDesc(inicio, fim);
+        Map<String, Nr17Agg> map = new LinkedHashMap<>();
+        for (DiscadorPausa p : pausas) {
+            LocalDate dia = p.getInicioAt() != null ? p.getInicioAt().toLocalDate() : null;
+            if (dia == null) continue;
+            String key = chave(p.getFuncionarioId(), p.getAgentId(), p.getAgentName()) + "|" + dia;
+            Nr17Agg a = map.computeIfAbsent(key, k -> new Nr17Agg(p.getFuncionarioId(), p.getAgentId(), dia));
+            long min = nullToZero(p.getDuracaoSegundos()) / 60;
+            if ("PAUSA_DESCANSO".equalsIgnoreCase(p.getClassificacaoNr17())) {
+                a.qtdDescanso++; a.minDescanso += min;
+            } else {
+                a.qtdOutras++; a.minOutras += min;
+            }
+        }
+        List<Nr17ResumoResponse> out = new ArrayList<>();
+        for (Nr17Agg a : map.values()) {
+            String obs;
+            if (a.qtdDescanso == 0) obs = "Sem pausa de descanso classificada (verificar NR-17)";
+            else if (a.minDescanso < 20) obs = "Pausa de descanso total abaixo de 20 min no dia";
+            else obs = "OK";
+            out.add(new Nr17ResumoResponse(a.funcionarioId, a.agentId, a.dia, a.qtdDescanso, a.minDescanso, a.qtdOutras, a.minOutras, obs));
+        }
+        out.sort(Comparator.comparing(Nr17ResumoResponse::dia).reversed().thenComparing(r -> r.agentId() == null ? "" : r.agentId()));
+        return out;
+    }
+
+    private String chave(UUID funcionarioId, String agentId, String agentName) {
+        if (funcionarioId != null) return "F:" + funcionarioId;
+        if (agentId != null && !agentId.isBlank()) return "A:" + agentId;
+        if (agentName != null && !agentName.isBlank()) return "N:" + agentName;
+        return "SEM_IDENTIFICACAO";
+    }
+    private long nullToZero(Integer v) { return v == null ? 0L : v.longValue(); }
+
+    private static final class ProdAgg {
+        UUID funcionarioId; String agentId; String agentName;
+        long totalSessoes; long tempoLogadoSegundos; long totalPausas; long tempoPausaSegundos;
+        long totalChamadas; long chamadasAtendidas; long tempoFaladoSegundos;
+        ProdAgg(UUID funcionarioId, String agentId, String agentName) { this.funcionarioId = funcionarioId; this.agentId = agentId; this.agentName = agentName; }
+    }
+    private static final class Nr17Agg {
+        UUID funcionarioId; String agentId; LocalDate dia;
+        long qtdDescanso; long minDescanso; long qtdOutras; long minOutras;
+        Nr17Agg(UUID funcionarioId, String agentId, LocalDate dia) { this.funcionarioId = funcionarioId; this.agentId = agentId; this.dia = dia; }
+    }
+
     private UUID resolveFuncionario(UUID funcionarioId, String agentId, String source) {
         if (funcionarioId != null) return funcionarioId;
         if (agentId == null || agentId.isBlank()) return null;

@@ -33,6 +33,7 @@ import {
   Handshake,
   FileSignature,
   ChevronDown,
+  UserPlus,
 } from 'lucide-react';
 
 // Reusable loading spinner component
@@ -150,6 +151,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           to: '/admissoes-demissoes',
           icon: <ClipboardList className="w-5 h-5 text-rose-400" />,
           label: 'Admissão/Demissão',
+          requiredLevel: 'rh',
+        },
+        {
+          to: '/recrutamento',
+          icon: <UserPlus className="w-5 h-5 text-sky-400" />,
+          label: 'Recrutamento (ATS)',
           requiredLevel: 'rh',
         },
         {

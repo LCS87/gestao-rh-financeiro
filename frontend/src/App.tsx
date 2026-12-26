@@ -11,6 +11,9 @@ import { QueryProvider } from './hooks/useApi';
 const AdmissoesDemissoes = lazy(() =>
   import('./pages/AdmissoesDemissoes').then((m) => ({ default: m.AdmissoesDemissoes })),
 );
+const Recrutamento = lazy(() =>
+  import('./pages/Recrutamento').then((m) => ({ default: m.Recrutamento })),
+);
 const Avaliacoes = lazy(() => import('./pages/Avaliacoes'));
 const Beneficios = lazy(() => import('./pages/Beneficios'));
 const Escalas = lazy(() =>
@@ -212,6 +215,16 @@ function App() {
                     <ProtectedRoute requiredLevel="rh">
                       <Layout>
                         <AdmissoesDemissoes />
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/recrutamento"
+                  element={
+                    <ProtectedRoute requiredLevel="rh">
+                      <Layout>
+                        <Recrutamento />
                       </Layout>
                     </ProtectedRoute>
                   }

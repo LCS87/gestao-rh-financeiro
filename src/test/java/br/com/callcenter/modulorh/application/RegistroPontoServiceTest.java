@@ -7,11 +7,12 @@ import br.com.callcenter.modulorh.domain.entity.Funcionario;
 import br.com.callcenter.modulorh.domain.entity.RegistroPonto;
 import br.com.callcenter.modulorh.infrastructure.repository.FuncionarioRepository;
 import br.com.callcenter.modulorh.infrastructure.repository.RegistroPontoRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -28,7 +29,14 @@ class RegistroPontoServiceTest {
 
     @Mock private RegistroPontoRepository registroPontoRepository;
     @Mock private FuncionarioRepository funcionarioRepository;
-    @InjectMocks private RegistroPontoService service;
+    @Mock private ObjectProvider<br.com.callcenter.core.sst.AsoVigenciaValidator> asoValidatorProvider;
+    private RegistroPontoService service;
+
+    @BeforeEach
+    void setUp() {
+        when(asoValidatorProvider.getIfAvailable()).thenReturn(null);
+        service = new RegistroPontoService(registroPontoRepository, funcionarioRepository, asoValidatorProvider);
+    }
 
     @Test
     void deveListarPorFuncionarioEPeriodo() {

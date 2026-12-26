@@ -139,6 +139,10 @@ app:
       anos: ${LGPD_RETENCAO_CANDIDATOS_ANOS:2}
       cron: ${LGPD_RETENCAO_CANDIDATOS_CRON:0 45 2 * * *}
 
+  # Modulo 3 (SST) - bloqueio por ASO vencido/inapto (opt-in, default desligado)
+  sst:
+    bloquear-aso-vencido: ${SST_BLOQUEAR_ASO_VENCIDO:false}
+
   # Modulo 2 (Discadora/Produtividade) - integracao MIRROR-DB por API/adaptador (sem leitura direta de DB).
   # login_history/work_break_history: contrato da API do MIRROR-DB ainda pendente.
   mirror-db:

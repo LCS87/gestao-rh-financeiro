@@ -2,10 +2,12 @@ package br.com.callcenter.modulorh.application;
 
 import br.com.callcenter.core.exception.BusinessException;
 import br.com.callcenter.core.exception.ResourceNotFoundException;
+import br.com.callcenter.core.sst.AsoVigenciaValidator;
 import br.com.callcenter.modulorh.api.dto.RegistroPontoDto;
 import br.com.callcenter.modulorh.domain.entity.RegistroPonto;
 import br.com.callcenter.modulorh.infrastructure.repository.FuncionarioRepository;
 import br.com.callcenter.modulorh.infrastructure.repository.RegistroPontoRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +21,14 @@ public class RegistroPontoService {
 
     private final RegistroPontoRepository registroPontoRepository;
     private final FuncionarioRepository funcionarioRepository;
+    private final AsoVigenciaValidator asoVigenciaValidator;
 
     public RegistroPontoService(RegistroPontoRepository registroPontoRepository,
-                                FuncionarioRepository funcionarioRepository) {
+                                FuncionarioRepository funcionarioRepository,
+                                ObjectProvider<AsoVigenciaValidator> asoVigenciaValidatorProvider) {
         this.registroPontoRepository = registroPontoRepository;
         this.funcionarioRepository = funcionarioRepository;
+        this.asoVigenciaValidator = asoVigenciaValidatorProvider.getIfAvailable();
     }
 
     public List<RegistroPonto> listarPorFuncionarioEPeriodo(UUID funcionarioId, LocalDate inicio, LocalDate fim) {
@@ -35,6 +40,9 @@ public class RegistroPontoService {
     public RegistroPonto registrarEntrada(UUID funcionarioId, LocalDate data) {
         funcionarioRepository.findById(funcionarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Funcionário não encontrado"));
+        if (asoVigenciaValidator != null) {
+            asoVigenciaValidator.validarPodeTrabalhar(funcionarioId);
+        }
 
         if (registroPontoRepository.findByFuncionarioIdAndData(funcionarioId, data).isPresent()) {
             throw new BusinessException("Já existe registro de ponto para esta data. Use atualizar.");

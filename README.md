@@ -42,7 +42,7 @@ Dentro de cada package, a organização segue camadas **API (Controller) → App
 
 ### Backend
 - **Java 17 LTS**
-- **Spring Boot 3.5.x**
+- **Spring Boot 3.5.5**
 - **Spring Security + JWT** (com `@EnableMethodSecurity` / RBAC ativo)
 - **Spring Data JPA + Hibernate**
 - **PostgreSQL 15** (docker-compose: porta 5432, banco `gestao_rh_financeiro`)
@@ -183,75 +183,76 @@ O frontend faz proxy de `/api` para o backend (porta configurada no `vite.config
 - [Status, recursos e pendencias](docs/STATUS.md)
 - [LGPD e dados sensiveis](docs/LGPD.md)
 
-## ⚠️ Pendências em aberto
+## Status atual (resumo 2026-12-26)
 
-Estado em 19/12/2026. Detalhes e histórico em [docs/STATUS.md](docs/STATUS.md).
+Resumo executivo:
+- **Feito (base):** Fase 0 (hardening de config/segredos, Flyway+validate, LGPD base, gates) e fundações backend M1-M4 entregues e no main.
+- **Feito (sequência 1-7):** correções operacionais seguras; qualidade estática com fail-on-violation (PMD/Checkstyle/SpotBugs + ruleset); ampliação de testes (JaCoCo 45,69% linhas / 8,00% branches, gate 44%/7%); M2 produtividade/NR-17 com endpoints de resumo/conciliação; M3 anexos ASO/atestado + bloqueio opt-in por ASO vencido; M4 bônus configurável por parâmetros + critérios de monitoria; UI frontend ATS (MVP) em /recrutamento.
+- **Falta:** ampliar cobertura até 70%, aprofundar UI/fluxos M1-M4, e resolver pendências externas/decisões (item 8).
 
-### Segurança e dados
-- **Rotacionar** `JWT_SECRET`, `JASYPT_PASSWORD`, `DB_PASSWORD` e `LGPD_ENCRYPTION_KEY`: o histórico foi reescrito, mas segredos já expostos devem ser considerados comprometidos.
-- **Refs de PR antigos** (20) ainda podem manter commits do histórico anterior acessíveis no GitHub; solicitar purge ao suporte do GitHub.
-- **LGPD**: fundação entregue (AES-256-GCM em colunas sensíveis de funcionário com blind index de CPF, mascaramento por perfil, auditoria de leitura, migração automática de legado e rotina de anonimização opt-in). Pendentes: revisão jurídica do prazo/campos de retenção, rotação de chaves, exportação/eliminação a pedido do titular e ampliação para saúde/afastamentos/documentos.
-- **Retenção/anonimização** de ex-funcionários e candidatos existe, mas está desabilitada por padrão (`LGPD_RETENCAO_HABILITADA=false`, `LGPD_RETENCAO_CANDIDATOS_HABILITADA=false`) até validação jurídica.
+### O que falta (prioridade prática)
+1. **Cobertura de testes (meta 70%)**: hoje 45,69% linhas / 8,00% branches (gate 44%/7%). Priorizar serviços grandes (EngajamentoService, DashboardService, ContrachequeService, fluxos folha/rescisão) e testes de integração/controllers.
+2. **M1 (ATS) UI/fluxo**: MVP entregue (vagas/candidatos/kanban). Faltam entrevistas, aprovação/admissão na UI, consentimento LGPD, export CSV, paginação server-side e regras jurídicas avançadas.
+3. **M2 (discadora/produtividade)**: sync real bloqueado por contrato MIRROR-DB (login_history/work_break_history). Integração deve seguir por API/adapter (sem leitura direta de DB).
+4. **M3 (SST)**: fundação + anexos + bloqueio opt-in entregues. Faltam validação operacional da regra de bloqueio ASO, matriz final de acesso (mínimo necessário), fluxo eSocial permanece fora.
+5. **M4 (qualidade)**: fórmula de bônus configurável entregue (defaults preservados), mas política final depende de validação do negócio; falta aprofundar critérios/scorecard e relatórios.
+6. **Frontend/Operação**: ampliar testes FE (26 testes atuais), formulários admissão/demissão/holerite, e backlog (WebSocket, AFD/AFDT Portaria 671, escalas avançadas, gamificação).
 
-### Plataforma e qualidade
-- **Spring Boot 4**: hoje na 3.5.5, última linha 3.x (fora do suporte OSS).
-- **Cobertura de testes**: 28,41% linhas e 4,28% branches (gate JaCoCo em 28%/4%, meta 70%), priorizando `modulofinanceiro` e `modulo_comissoes`.
-- **16 `catch (Exception)`** a revisar (destaque: `VendaService` tem catch vazio; `FolhaPagamentoService` captura exceção em fluxo transacional).
-- **Análise estática**: zerar violações de PMD/SpotBugs/Checkstyle e então ligar `fail-on-violation`.
-- **Módulos de expansão**: Módulo 1 (ATS/recrutamento) com fundação backend entregue (vagas, candidatos, candidaturas/kanban, entrevistas, indicadores, CSV, aprovação/admissão, filtros por busca, paginação (`/paginado`), template de etapas por vaga, gestão de etapas por candidatura, upload de currículo, trilha de consentimento LGPD com evidência, versionamento de anexos do candidato (hash/metadados) e retenção LGPD). Pendentes M1: UI frontend ATS, armazenamento externo (S3/compatível) e regras jurídicas avançadas de consentimento/termo.
-- **Módulo 2 (discadora/produtividade) — fundação iniciada**: V28/V29 + entidades locais (`discador_sessoes/pausas/chamadas`), mapeamento agente→funcionário, classificação NR-17 básica de pausas, conciliação discador×ponto, adapter `MirrorDbClient` (HTTP, por API), endpoints `/telefonia/*` (consulta local, registro manual, sync, indicadores, vínculo de agente, conciliação). **Bloqueio de contrato**: a API do MIRROR-DB ainda não expõe `login_history`/`work_break_history` (o sync retorna erro explícito de contrato pendente até exposição). Integração por API/adaptador, sem leitura direta do DB.
-- **Módulo 3 (SST) — fundação iniciada**: V30 + ASO/exames, atestados, CAT e PCMSO (`/sst/*`, RBAC `ADMIN/RH/SST`), validação de ASO vigente/vencido, calendário/vencimentos e absenteísmo agregado por CID (sem expor indivíduo). Dados clínicos sensíveis criptografados em coluna (LGPD). **eSocial fora desta frente.**
-- **Módulo 4 (qualidade/treinamento/desempenho) — fundação iniciada**: V31 + monitorias, feedbacks, PDI, treinamentos/certificações e scorecard (`/qualidade/*`). Bônus de qualidade é **sugestão por faixa**; fórmula final depende de validação do negócio.
+### Pendências externas / decisões (item 8)
+Detalhes acionáveis em [docs/STATUS.md](docs/STATUS.md#item-8---externos--decisões-acionável).
 
-### Operação e produto
-- **Portaria 671 (AFD/AFDT)**: `AfdService` existe; faltam testes de aceitação se o ponto for usado para fins legais.
-- **Telefonia** (TMA/TME/aderência), pausas NR-17, WebSocket e gamificação.
-- **eSocial** permanece projeto separado.
-- **Backup**: script em `scripts/backup-db.ps1`; falta agendamento e teste de restauração periódico.
-
-## 🧪 Testes
+- **E1/E2 Segurança**: rotacionar segredos reais (JWT_SECRET, JASYPT_PASSWORD, DB_PASSWORD, LGPD_ENCRYPTION_KEY) e solicitar purge de refs históricos no GitHub. Não commitar .env.
+- **E3 LGPD (jurídico/DPO)**: validar retenção/anonimização (prazo/campos/base legal/direitos do titular) antes de habilitar LGPD_RETENCAO_HABILITADA.
+- **E4 Contábil**: homologar IRRF simplificado/redução (V21/2024-2026) com cenários reais.
+- **E5 MIRROR-DB (produto/integrações)**: definir contrato/prazo/campos para login/pausa; mantém bloqueio explícito no sync.
+- **E6 Comercial/Financeiro**: definir fonte/regra final de comissão.
+- **E7 RH/Jurídico trabalhista**: validar regras/limiares NR-17.
+- **E8 RH/SST**: decidir ativação do bloqueio ASO vencido (SST_BLOQUEAR_ASO_VENCIDO, default alse).
+- **E9 RH/SST/DPO**: confirmar matriz de acesso a dados clínicos/anexos/CID.
+- **E10 RH/Operação**: validar fórmula final do bônus M4 (QUALIDADE_BONUS_FAIXA*).
+- **E11 RH/Jurídico**: decidir uso legal do ponto e requisitos de aceite Portaria 671 (AFD/AFDT).
+## Testes
 
 ### Backend
 
-```bash
+`ash
 mvn test
-```
+`
 
-A suíte atual cobre:
+Estado atual (2026-12-26):
+- mvn test / mvn verify passando no main.
+- **Cobertura JaCoCo:** 45,69% linhas / 8,00% branches (gate atual 44%/7%, meta 70%).
+- **Qualidade estática no erify:** PMD, Checkstyle e SpotBugs ativos com fail-on-violation; PMD usa config/pmd/ruleset.xml (exclusões deprecadas/ruidosas documentadas).
 
-- **79 testes JUnit 5** (unitários + integração).
-- **`FlywaySchemaIntegrationTest`**: sobe Postgres 15 via Testcontainers, aplica as migrações Flyway V1–V23 e valida todo o mapeamento JPA com `ddl-auto=validate`.
-- **`ParametroFolhaIntegrationTest`** e **`FuncionarioCadastroIntegrationTest`**: validam em Postgres real as tabelas legais de INSS/IRRF 2025/2026, o cadastro completo de funcionário, a criptografia LGPD em repouso, o mascaramento por perfil e a migração de dados legados.
-- **`OperacaoVerticalIntegrationTest`**: exercita o fluxo real via MockMvc e JWT: cliente → contrato → campanha → equipe → funcionário → alocação → venda → `/operacao/resumo` e `/operacao/indicadores`.
-- **`ArquiteturaModularTest`**: regras ArchUnit (núcleo sem dependência de módulos, controllers sem repositórios diretos, módulos sem JDBC/MySQL direto, `modulorh` isolado e RabbitMQ proibido).
-- Testes de rescisão, regras de comissão, JWT, cálculo de margem operacional, LGPD (criptografia, mascaramento, retenção) e configuração segura de produção.
+A suíte cobre (visão geral):
+- Testes unitários de serviços (RH, financeiro/comissões, folha, ponto/escala/férias/afastamento, recrutamento, telefonia, SST, qualidade).
+- Testes de integração com Testcontainers/Postgres real (Flyway + ddl-auto=validate, fluxos verticais, cadastro/LGPD, parâmetros de folha, módulos M1-M4).
+- **ArquiteturaModularTest** (ArchUnit): isolamento modular, controllers sem repositório direto, sem JDBC/MySQL direto, RabbitMQ proibido.
 
-Os testes de integração são **pulados automaticamente** quando não há Docker disponível. Para a verificação completa (testes + JaCoCo + PMD + Checkstyle + SpotBugs):
+Os testes de integração são pulados automaticamente quando não há Docker disponível. Para verificação completa:
 
-```bash
+`ash
 mvn verify
-```
+`
 
-O `verify` executa os testes, o gate do JaCoCo (28% linhas / 4% branches) e os relatórios de PMD, Checkstyle e SpotBugs.
+Relatório de cobertura:
 
-Para verificar a cobertura de testes:
-
-```bash
+`ash
 mvn jacoco:report
-```
-
-O relatório estará disponível em: `target/site/jacoco/index.html`
+# target/site/jacoco/index.html
+`
 
 ### Frontend
 
-```bash
+`ash
 cd frontend
 npm test -- --run
 npm run build
-```
+`
 
-A suíte Vitest + React Testing Library tem **26 testes em 8 arquivos**, cobrindo Clientes, Contratos, Campanhas, Equipes, Produtividade, Comissões, formatação e componentes compartilhados.
-
+- **26 testes** (Vitest + React Testing Library) cobrindo Clientes, Contratos, Campanhas, Equipes, Produtividade, Comissões, formatação e componentes compartilhados.
+- Build de produção validado (
+pm run build). MVP ATS disponível em /recrutamento.
 ## 📦 Estrutura do Projeto
 
 ```

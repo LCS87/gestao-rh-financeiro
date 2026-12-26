@@ -27,6 +27,9 @@ public class SstController {
     @GetMapping("/asos/funcionarios/{funcionarioId}/validar") @Audited(acao="READ", tabela="sst_exames_aso")
     public ResponseEntity<Map<String,String>> validarAso(@PathVariable UUID funcionarioId) { service.validarAsoVigente(funcionarioId); return ResponseEntity.ok(Map.of("status","OK")); }
 
+    @GetMapping("/asos/funcionarios/{funcionarioId}/status") @Audited(acao="READ", tabela="sst_exames_aso")
+    public ResponseEntity<AsoStatusResponse> statusAso(@PathVariable UUID funcionarioId) { return ResponseEntity.ok(service.statusAso(funcionarioId)); }
+
     @PostMapping("/atestados") @Audited(acao="INSERT", tabela="sst_atestados")
     public ResponseEntity<AtestadoResponse> registrarAtestado(@RequestBody AtestadoRequest req) { return ResponseEntity.status(HttpStatus.CREATED).body(service.registrarAtestado(req)); }
     @GetMapping("/atestados") @Audited(acao="READ", tabela="sst_atestados")

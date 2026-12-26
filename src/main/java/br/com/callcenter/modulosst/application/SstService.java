@@ -41,6 +41,20 @@ public class SstService {
                 .toList();
     }
     @Transactional(readOnly = true)
+    public br.com.callcenter.modulosst.api.dto.AsoStatusResponse statusAso(UUID funcionarioId) {
+        validarFuncionario(funcionarioId);
+        ExameAso ultimo = asoRepository.findFirstByFuncionarioIdOrderByDataExameDesc(funcionarioId).orElse(null);
+        if (ultimo == null) {
+            return new br.com.callcenter.modulosst.api.dto.AsoStatusResponse(funcionarioId, false, false, false, false, null, null, "Funcionário sem ASO registrado");
+        }
+        boolean inapto = ultimo.getResultado() == ResultadoAso.INAPTO;
+        boolean vencido = ultimo.getDataVencimento() != null && ultimo.getDataVencimento().isBefore(LocalDate.now());
+        boolean vigente = !inapto && !vencido;
+        String msg = vigente ? "ASO vigente" : (inapto ? "ASO inapto" : "ASO vencido");
+        return new br.com.callcenter.modulosst.api.dto.AsoStatusResponse(funcionarioId, true, vigente, inapto, vencido, ultimo.getDataVencimento(), ultimo.getResultado() == null ? null : ultimo.getResultado().name(), msg);
+    }
+
+    @Transactional(readOnly = true)
     public void validarAsoVigente(UUID funcionarioId) {
         ExameAso ultimo = asoRepository.findFirstByFuncionarioIdOrderByDataExameDesc(funcionarioId).orElse(null);
         if (ultimo == null) throw new BusinessException("Funcionário sem ASO registrado");

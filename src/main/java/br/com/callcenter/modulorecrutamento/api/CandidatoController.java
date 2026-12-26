@@ -85,6 +85,13 @@ public class CandidatoController {
                 .body(service.exportarCandidatosCsv());
     }
 
+    @PostMapping("/{id}/anonimizar")
+    @PreAuthorize("hasAnyRole('ADMIN','RH')")
+    public ResponseEntity<CandidatoResponse> anonimizar(@PathVariable UUID id,
+                                                        @RequestParam(required = false) String motivo) {
+        return ResponseEntity.ok(service.anonimizarCandidato(id, motivo));
+    }
+
     @PostMapping("/{id}/consentimento")
     @PreAuthorize("hasAnyRole('ADMIN','RH')")
     public ResponseEntity<CandidatoResponse> registrarConsentimento(@PathVariable UUID id,

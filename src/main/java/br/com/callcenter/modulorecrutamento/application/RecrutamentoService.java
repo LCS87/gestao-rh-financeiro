@@ -422,6 +422,33 @@ public class RecrutamentoService {
     }
 
     @Transactional
+    public CandidatoResponse anonimizarCandidato(UUID candidatoId, String motivo) {
+        Candidato c = candidatoRepository.findById(candidatoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidato n?o encontrado"));
+        if (c.getAnonimizadoEm() != null) {
+            return CandidatoResponse.from(c);
+        }
+        c.setNome("Candidato anonimizado");
+        c.setCpf(null);
+        c.setEmail(null);
+        c.setTelefone(null);
+        c.setCidade(null);
+        c.setEstado(null);
+        c.setLinkedinUrl(null);
+        c.setCurriculoUrl(null);
+        c.setCurriculoNome(null);
+        c.setObservacoes(texto(motivo) != null ? "Anonimizado: " + texto(motivo) : "Anonimizado por solicitacao LGPD");
+        c.setConsentimentoLgpd(false);
+        c.setConsentimentoEm(null);
+        c.setConsentimentoOrigem(null);
+        c.setConsentimentoVersao(null);
+        c.setConsentimentoEvidenciaNome(null);
+        c.setConsentimentoEvidenciaUrl(null);
+        c.setAnonimizadoEm(LocalDate.now());
+        return CandidatoResponse.from(candidatoRepository.save(c));
+    }
+
+    @Transactional
     public CandidatoResponse registrarEvidenciaConsentimento(UUID candidatoId, String nomeArquivo, String urlOuCaminho) {
         Candidato c = candidatoRepository.findById(candidatoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Candidato n�o encontrado"));

@@ -34,6 +34,15 @@ public class QualidadeController {
     @GetMapping("/treinamentos/{id}/participantes") @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
     public ResponseEntity<List<ParticipanteResponse>> listarParticipantes(@PathVariable UUID id){ return ResponseEntity.ok(service.listarParticipantes(id)); }
 
+    @PostMapping("/criterios") @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
+    public ResponseEntity<CriterioMonitoriaResponse> criarCriterio(@RequestBody CriterioMonitoriaRequest req){ return ResponseEntity.status(HttpStatus.CREATED).body(service.criarCriterio(req)); }
+    @PutMapping("/criterios/{id}") @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
+    public ResponseEntity<CriterioMonitoriaResponse> atualizarCriterio(@PathVariable UUID id, @RequestBody CriterioMonitoriaRequest req){ return ResponseEntity.ok(service.atualizarCriterio(id, req)); }
+    @GetMapping("/criterios") @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
+    public ResponseEntity<List<CriterioMonitoriaResponse>> listarCriterios(@RequestParam(required=false) Boolean apenasAtivos){ return ResponseEntity.ok(service.listarCriterios(apenasAtivos)); }
+    @DeleteMapping("/criterios/{id}") @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
+    public ResponseEntity<Void> desativarCriterio(@PathVariable UUID id){ service.desativarCriterio(id); return ResponseEntity.noContent().build(); }
+
     @GetMapping("/scorecard/{funcionarioId}") @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
     public ResponseEntity<ScorecardQualidadeResponse> scorecard(@PathVariable UUID funcionarioId,
             @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate inicio,

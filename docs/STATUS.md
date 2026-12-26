@@ -130,3 +130,37 @@
 
 
 
+
+## Item 8 - Externos / decisões (acionável)
+
+Status consolidado em 2026-12-26 (itens 1-7 da sequência executados no código; pendências abaixo exigem ação externa/decisão).
+
+### Concluído no código (itens 1-7)
+- Item 1: hardening operacional seguro (log JWT inválido, restauração/log em ContrachequeController, AgendamentoFolhaService com `REQUIRES_NEW` por item).
+- Item 2: qualidade estática com fail-on-violation no `verify` (PMD/Checkstyle/SpotBugs) + ruleset PMD documentado (`config/pmd/ruleset.xml`).
+- Item 3: cobertura ampliada (testes unitários financeiro/RH/ponto/folha/agendamento/avaliação); JaCoCo atual 45,69% linhas / 8,00% branches (gate 44%/7%, meta 70%).
+- Item 4 (M2): endpoints de produtividade/NR-17 (`GET /telefonia/produtividade/agentes`, `GET /telefonia/nr17/resumo`) e agregações; sync MIRROR-DB mantém bloqueio explícito por contrato.
+- Item 5 (M3): anexos ASO/atestado (V32, upload/list/download, RBAC ADMIN/RH/SST, auditado) + bloqueio opt-in por ASO vencido (`app.sst.bloquear-aso-vencido`, default `false`) integrado no registro de ponto via porta `core.sst.AsoVigenciaValidator`.
+- Item 6 (M4): bônus de qualidade configurável por parâmetros (`QUALIDADE_BONUS_FAIXA*_NOTA/PCT`, defaults preservados) + critérios de monitoria configuráveis (V33, CRUD `/qualidade/criterios`).
+- Item 7 (M1 UI): MVP frontend ATS em `/recrutamento` (vagas/candidatos/banco de talentos/candidaturas-kanban) usando endpoints existentes.
+
+### Decisões/ações externas pendentes (bloqueiam produção ou fechamento funcional)
+| # | Pendência | Dono sugerido | Impacto | Ação objetiva |
+|---|---|---|---|---|
+| E1 | Rotação real de segredos (`JWT_SECRET`, `JASYPT_PASSWORD`, `DB_PASSWORD`, `LGPD_ENCRYPTION_KEY`) | DevOps/Sec | Segurança/LGPD | Rotacionar em ambiente/secret manager; nunca commitar `.env`; validar login/cripto após rotação. |
+| E2 | Purge de refs/histórico antigo no GitHub (segredos previamente commitados) | DevOps + Suporte GitHub | Segurança | Solicitar purge de PR refs/cache; confirmar que segredos antigos são inválidos. |
+| E3 | Validação jurídica LGPD (retenção 5 anos, campos anonimizados, base legal, direitos do titular) | Jurídico/DPO | Conformidade | Revisar `docs/LGPD.md`; definir prazo/campos; só então habilitar `LGPD_RETENCAO_HABILITADA=true`. |
+| E4 | Validação contábil/tributária folha (IRRF simplificado 2024/V21, redução Lei 15.270/2025) | Contábil | Cálculo folha | Homologar cenários reais; confirmar vigências e parâmetros. |
+| E5 | Contrato MIRROR-DB para `login_history`/`work_break_history` (dono/prazo/campos) | Produto/Integrações | M2 real | Definir contrato API/adapter; após isso implementar sync real (sem leitura direta de DB). |
+| E6 | Fonte de verdade de comissão (%/regra por campanha/venda) | Comercial/Financeiro | Comissões | Confirmar regra; parametrizar antes de automatizar cálculo definitivo. |
+| E7 | Regras NR-17 (limites pausa/jornada de teleatendimento) | RH/ Jurídico trabalhista | M2/NR-17 | Validar limiares e evidências; ajustar parâmetros/alertas. |
+| E8 | Regra de obrigatoriedade do bloqueio ASO vencido | RH/SST | M3 operacional | Decidir quando ligar `SST_BLOQUEAR_ASO_VENCIDO=true` (por ambiente/unidade). |
+| E9 | Roles/escopo de saúde (quem pode ver anexos/CID detalhado) | RH/SST/DPO | LGPD | Confirmar matriz de acesso; manter mínimo necessário. |
+| E10 | Fórmula final do bônus M4 | RH/Operação | M4 | Validar faixas/pesos/percentuais; ajustar chaves `QUALIDADE_BONUS_FAIXA*`. |
+| E11 | Portaria 671 (AFD/AFDT/aceite legal do ponto) | RH/Jurídico | Ponto legal | Definir se ponto será prova legal; executar testes de aceite e requisitos. |
+
+### Observações operacionais
+- Não alterar/expor `.env` local; não commitar segredos.
+- Não limpar/commitar checkout local do MIRROR-DB.
+- `SST_BLOQUEAR_ASO_VENCIDO` permanece desligado por padrão até decisão E8.
+- `LGPD_RETENCAO_HABILITADA` permanece desligado por padrão até decisão E3.

@@ -296,12 +296,12 @@
                                         <limit>
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.498</minimum>
+                                            <minimum>0.515</minimum>
                                         </limit>
                                         <limit>
                                             <counter>BRANCH</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.097</minimum>
+                                            <minimum>0.103</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
@@ -393,6 +393,7 @@
         </plugins>
     </build>
 </project>
+
 
 
 

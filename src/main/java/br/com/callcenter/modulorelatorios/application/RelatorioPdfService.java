@@ -67,6 +67,7 @@ public class RelatorioPdfService {
                 break; // proteção contra overflow de uma única página de detalhe
             }
         }
+        detailBand.setHeight(Math.max(16, y + 2));
         detailBand.setSplitType(SplitTypeEnum.STRETCH);
 
         // JasperReports não expõe setDetailSection público no JasperDesign;

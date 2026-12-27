@@ -229,7 +229,19 @@ function CandidatosTab() {
               <button onClick={() => registrarConsent.mutate()} disabled={registrarConsent.isPending} className="px-3 py-2 rounded bg-emerald-700 text-white disabled:opacity-50">Registrar</button>
               <button onClick={() => setConsentTarget(null)} className="px-3 py-2 rounded bg-slate-700 text-slate-200">Fechar</button>
             </div>
-            <p className="text-xs text-slate-500">Para evidência/arquivo, use upload via API (`/consentimento/evidencia`) — UI de upload pode ser adicionada depois.</p>
+                        <div className="text-xs text-slate-400">
+              <label className="block mb-1">Evidencia de consentimento (arquivo)</label>
+              <input type="file" className="block w-full text-xs text-slate-300" onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (!f || !consentTarget) return;
+                const fd = new FormData();
+                fd.append('arquivo', f);
+                api.post(`/recrutamento/candidatos/${consentTarget.id}/consentimento/evidencia`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+                  .then(() => { showToast('Evidencia de consentimento enviada.', 'success'); qc.invalidateQueries({ queryKey: ['candidatos'] }); })
+                  .catch(() => showToast('Erro ao enviar evidencia.', 'error'))
+                  .finally(() => { e.target.value = ''; });
+              }} />
+            </div>
           </div>
         )}
       </div>

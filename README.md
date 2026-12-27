@@ -4,6 +4,8 @@ Sistema integrado de gestão de Recursos Humanos e Financeiro desenvolvido para 
 
 ## 📋 Visão Geral
 
+![Tela de login](docs/screenshot-login.png)
+
 Este sistema foi projetado para resolver os principais desafios de gestão de RH e financeiro em call centers:
 
 - ✅ Alta rotatividade de funcionários (admissões e demissões constantes)

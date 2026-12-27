@@ -8,7 +8,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.1</version>
+        <version>3.5.5</version>
         <relativePath/>
     </parent>
 
@@ -24,9 +24,9 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <springdoc.version>3.3.1</springdoc.version>
+        <springdoc.version>2.8.17</springdoc.version>
         <jasypt.version>3.0.5</jasypt.version>
-        <jwt.version>0.13.0</jwt.version>
+        <jwt.version>0.12.3</jwt.version>
         <jasperreports.version>6.20.6</jasperreports.version>
         <testcontainers.version>1.21.4</testcontainers.version>
         <querydsl.version>5.0.0</querydsl.version>
@@ -213,7 +213,7 @@
         <dependency>
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
-            <version>1.5.1</version>
+            <version>1.3.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -346,7 +346,7 @@
                     <dependency>
                         <groupId>com.puppycrawl.tools</groupId>
                         <artifactId>checkstyle</artifactId>
-                        <version>14.5.0</version>
+                        <version>10.12.4</version>
                     </dependency>
                 </dependencies>
                 <executions>

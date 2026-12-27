@@ -92,6 +92,18 @@ class RelatoriosControllerTest {
     }
 
     @Test
+    void exportarDreCsv_comNulosEResumoVazio() {
+        DRE dre = DRE.builder().periodo("2026-12").build(); // campos nulos
+        when(relatoriosService.listarDRE("2026-01","2026-12")).thenReturn(List.of(dre));
+        String csv = controller.exportarDRECsv("2026-01","2026-12").getBody();
+        assertTrue(csv.contains("2026-12"));
+
+        when(relatoriosService.listarFluxoCaixa("2026-11")).thenReturn(List.of());
+        var resumo = controller.resumoFluxoCaixa("2026-11").getBody();
+        assertEquals(0.0, resumo.getSaldo());
+    }
+
+    @Test
     void exportarPdfs() throws Exception {
         when(relatorioPdfService.gerarRelatorio(anyString(), anyString(), anyList())).thenReturn(new byte[]{37,80,68,70});
 

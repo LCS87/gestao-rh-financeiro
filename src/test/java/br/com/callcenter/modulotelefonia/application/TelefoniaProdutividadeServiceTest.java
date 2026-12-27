@@ -238,6 +238,70 @@ class TelefoniaProdutividadeServiceTest {
     }
 
     @Test
+    void sincronizarPausas_atualiza_eResolveFuncionarioPorVinculo() {
+        Map<String,Object> pausa = new HashMap<>();
+        pausa.put("id","p1"); pausa.put("agent_id","A1"); pausa.put("work_break_id","DESCANSO");
+        pausa.put("work_break_interval_start","2026-12-01T10:00:00+00:00"); pausa.put("duration","600");
+        DiscadorPausa existente = new DiscadorPausa(); existente.setId(UUID.randomUUID());
+        DiscadorAgenteFuncionario vinc = new DiscadorAgenteFuncionario(); vinc.setFuncionarioId(UUID.randomUUID()); vinc.setAtivo(true);
+        when(mirrorDbClient.listarPausas(ini,fim)).thenReturn(List.of(pausa));
+        when(mirrorDbClient.nomeFonte()).thenReturn("MIRROR_DB");
+        when(pausaRepository.findBySourceAndExternalId("MIRROR_DB","p1")).thenReturn(Optional.of(existente));
+        when(agenteFuncionarioRepository.findBySourceAndAgentId("MIRROR_DB","A1")).thenReturn(Optional.of(vinc));
+        when(pausaRepository.save(any())).thenAnswer(i->i.getArgument(0));
+
+        SyncResultadoResponse r = service.sincronizarPausas(ini,fim);
+        assertEquals(1, r.atualizados());
+    }
+
+    @Test
+    void sincronizarSessoes_semExternalId_eVinculoInativo() {
+        Map<String,Object> m = new HashMap<>(); m.put("agent_id","A1"); m.put("login_at","2026-12-01T08:00:00"); m.put("duration","x"); // duration invalida
+        DiscadorAgenteFuncionario vinc = new DiscadorAgenteFuncionario(); vinc.setFuncionarioId(UUID.randomUUID()); vinc.setAtivo(false);
+        when(mirrorDbClient.listarSessoes(ini,fim)).thenReturn(List.of(m));
+        when(mirrorDbClient.nomeFonte()).thenReturn("MIRROR_DB");
+        when(agenteFuncionarioRepository.findBySourceAndAgentId("MIRROR_DB","A1")).thenReturn(Optional.of(vinc));
+        when(sessaoRepository.save(any())).thenAnswer(i->i.getArgument(0));
+
+        SyncResultadoResponse r = service.sincronizarSessoes(ini,fim);
+        assertEquals(1, r.inseridos());
+    }
+
+    @Test
+    void conciliarPonto_okQuandoLoginNoHorario() {
+        UUID funcId = UUID.randomUUID();
+        RegistroPonto ponto = new RegistroPonto();
+        ponto.setData(LocalDate.of(2026,12,1));
+        ponto.setHoraEntrada(LocalTime.of(8,0));
+        ponto.setHoraSaida(LocalTime.of(17,0));
+        when(registroPontoRepository.findByFuncionarioIdAndDataBetweenOrderByData(eq(funcId), any(), any())).thenReturn(List.of(ponto));
+        when(agenteFuncionarioRepository.findByFuncionarioIdAndAtivoTrue(funcId)).thenReturn(List.of());
+        DiscadorSessao sessao = new DiscadorSessao(); sessao.setFuncionarioId(funcId); sessao.setLoginAt(LocalDateTime.of(2026,12,1,8,5)); sessao.setLogoutAt(LocalDateTime.of(2026,12,1,17,0));
+        when(sessaoRepository.findByLoginAtBetweenOrderByLoginAtDesc(any(), any())).thenReturn(List.of(sessao));
+        when(pausaRepository.findByInicioAtBetweenOrderByInicioAtDesc(any(), any())).thenReturn(List.of());
+        when(chamadaRepository.findByInicioAtBetweenOrderByInicioAtDesc(any(), any())).thenReturn(List.of());
+
+        List<ConciliacaoPontoDiscadorResponse> out = service.conciliarPonto(funcId, LocalDate.of(2026,12,1), LocalDate.of(2026,12,1));
+        assertEquals("OK", out.get(0).observacao());
+    }
+
+    @Test
+    void registrarManual_atualizaExistente_eVinculoExistente() {
+        UUID funcId = UUID.randomUUID();
+        DiscadorSessao existente = new DiscadorSessao(); existente.setId(UUID.randomUUID());
+        when(sessaoRepository.findBySourceAndExternalId("MANUAL","e1")).thenReturn(Optional.of(existente));
+        when(sessaoRepository.save(any())).thenAnswer(i->i.getArgument(0));
+        DiscadorSessaoResponse s = service.registrarSessaoManual(new DiscadorSessaoRequest("e1","A1","Ag",funcId,ini,fim,3600,null));
+        assertEquals("REGISTRADO", s.status());
+
+        DiscadorAgenteFuncionario vinc = new DiscadorAgenteFuncionario(); vinc.setId(UUID.randomUUID());
+        when(agenteFuncionarioRepository.findBySourceAndAgentId("MIRROR_DB","A1")).thenReturn(Optional.of(vinc));
+        when(agenteFuncionarioRepository.save(any())).thenAnswer(i->i.getArgument(0));
+        DiscadorAgenteFuncionarioResponse r = service.vincularAgente(new DiscadorAgenteFuncionarioRequest(null,"A1","Ag",funcId,null,"obs"));
+        assertEquals("A1", r.agentId());
+    }
+
+    @Test
     void vincularAgente_cria() {
         when(agenteFuncionarioRepository.findBySourceAndAgentId("MIRROR_DB","A1")).thenReturn(Optional.empty());
         when(agenteFuncionarioRepository.save(any())).thenAnswer(i->{ DiscadorAgenteFuncionario e=i.getArgument(0); e.setId(UUID.randomUUID()); return e; });

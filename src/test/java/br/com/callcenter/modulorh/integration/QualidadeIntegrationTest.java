@@ -75,11 +75,64 @@ class QualidadeIntegrationTest {
         assertThat(score.path("mediaNota").asDouble()).isEqualTo(92.5);
         assertThat(score.path("treinamentosConcluidos").asLong()).isEqualTo(1);
         assertThat(score.path("bonusQualidadeSugerido").asDouble()).isEqualTo(10.0);
+        assertThat(score.path("criteriosAtivos").asLong()).isGreaterThanOrEqualTo(0);
+
+        // Export CSV (headers + escaping/contrato)
+        MvcResult csv = mockMvc.perform(get("/qualidade/monitorias/export/csv")
+                        .param("funcionarioId", funcionarioId)
+                        .param("inicio", "2026-01-01")
+                        .param("fim", "2026-12-31")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(csv.getResponse().getContentType()).contains("text/csv");
+        assertThat(csv.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION)).contains("attachment;").contains("monitorias-qualidade.csv");
+        String body = csv.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(body).contains("id;funcionarioId;avaliadorId;dataAvaliacao;nota;canal;criterioJson;feedback");
+        assertThat(body).contains(funcionarioId);
+        assertThat(body).contains("92.5");
+
+        // Segurança
+        mockMvc.perform(get("/qualidade/monitorias/export/csv"))
+                .andExpect(status().isForbidden());
+        String tokenFinanceiro = login("financeiro", "admin123");
+        mockMvc.perform(get("/qualidade/monitorias/export/csv")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenFinanceiro))
+                .andExpect(status().isForbidden());
     }
 
-    private String loginAdmin() throws Exception {
+    @Test
+    void monitoriasCsv_escapaCamposComSeparadorEQuebraLinha() throws Exception {
+        String token = loginAdmin();
+        String suf = UUID.randomUUID().toString().substring(0, 8);
+        String cpf = String.format("%011d", Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 100_000_000_000L));
+        JsonNode func = lerJson(mockMvc.perform(post("/rh/funcionarios").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"nome":"Func QA CSV %s","cpf":"%s","email":"qacsv.%s@empresa.local","dataNascimento":"1990-01-01","dataAdmissao":"2026-01-01","cargo":"Operador","departamento":"Operação","salario":"2500.00"}
+                        """.formatted(suf, cpf, suf))).andExpect(status().isCreated()).andReturn());
+        String funcionarioId = func.path("id").asText();
+
+        mockMvc.perform(post("/qualidade/monitorias").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"funcionarioId":"%s","dataAvaliacao":"2026-12-05","canal":"VOZ","protocolo":"P2","nota":88,"feedback":"bom; mas precisa melhorar"}
+                        """.formatted(funcionarioId))).andExpect(status().isCreated());
+
+        MvcResult csv = mockMvc.perform(get("/qualidade/monitorias/export/csv")
+                        .param("funcionarioId", funcionarioId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn();
+        String body = csv.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        // campo com ; deve ser quoted no CSV
+        assertThat(body).contains("\"bom; mas precisa melhorar\"");
+    }
+
+    private String loginAdmin() throws Exception { return login("admin", "admin123"); }
+
+    private String login(String username, String password) throws Exception {
         MvcResult result = mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"admin\",\"password\":\"admin123\"}")).andExpect(status().isOk()).andReturn();
+                .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}")).andExpect(status().isOk()).andReturn();
         return lerJson(result).path("accessToken").asText();
     }
     private JsonNode lerJson(MvcResult result) throws Exception {

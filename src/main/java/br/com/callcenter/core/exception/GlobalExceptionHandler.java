@@ -55,6 +55,12 @@ public class GlobalExceptionHandler {
                 .body("Não foi possível concluir a operação: existem registros vinculados ou dados duplicados.");
     }
 
+    @ExceptionHandler({org.springframework.security.access.AccessDeniedException.class,
+            org.springframework.security.authorization.AuthorizationDeniedException.class})
+    public ResponseEntity<String> handleAccessDenied(Exception ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Acesso negado");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<String> handleGenericException(Exception ex) {
         log.error("Erro genérico no servidor", ex);

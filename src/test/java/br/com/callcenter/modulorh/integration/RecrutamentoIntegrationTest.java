@@ -139,8 +139,50 @@ class RecrutamentoIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         String body = csv.getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(body).contains("id;nome;cpf").contains("Candidato " + suf);
+        assertThat(csv.getResponse().getContentType()).contains("text/csv");
+        assertThat(csv.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION)).contains("attachment;").contains("candidatos.csv");
+        assertThat(body).contains("id;nome;cpf;email;telefone;cidade;estado;fonte;bancoTalentos;consentimentoLgpd;anonimizadoEm");
+        assertThat(body).contains("Candidato " + suf);
         assertThat(body).doesNotContain(cpf); // CSV mascara CPF
+
+        // Paginação server-side (contrato HTTP)
+        JsonNode paginado = lerJson(mockMvc.perform(get("/recrutamento/candidatos/paginado")
+                        .param("q", "Candidato " + suf)
+                        .param("page", "0")
+                        .param("size", "1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(paginado.path("content").isArray()).isTrue();
+        assertThat(paginado.path("content").size()).isEqualTo(1);
+        assertThat(paginado.path("page").asInt()).isEqualTo(0);
+        assertThat(paginado.path("size").asInt()).isEqualTo(1);
+        assertThat(paginado.path("totalElements").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(paginado.path("totalPages").asInt()).isGreaterThanOrEqualTo(1);
+
+        JsonNode vagasPaginado = lerJson(mockMvc.perform(get("/recrutamento/vagas/paginado")
+                        .param("q", "Operador Call Center " + suf)
+                        .param("page", "0")
+                        .param("size", "5")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(vagasPaginado.path("content").toString()).contains(vagaId);
+        assertThat(vagasPaginado.path("size").asInt()).isEqualTo(5);
+
+        JsonNode candPaginado = lerJson(mockMvc.perform(get("/recrutamento/candidaturas/paginado")
+                        .param("vagaId", vagaId)
+                        .param("page", "0")
+                        .param("size", "10")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(candPaginado.path("content").toString()).contains(candidaturaId);
+
+        // Segurança básica
+        mockMvc.perform(get("/recrutamento/candidatos/paginado"))
+                .andExpect(status().isForbidden());
+        String tokenFinanceiro = login("financeiro", "admin123");
+        mockMvc.perform(get("/recrutamento/candidatos/paginado")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenFinanceiro))
+                .andExpect(status().isForbidden());
 
         // Cria funcionário e aprova candidatura gerando admissão
         String funcionarioCpf = String.format("%011d", Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 100_000_000_000L));
@@ -165,9 +207,13 @@ class RecrutamentoIntegrationTest {
     }
 
     private String loginAdmin() throws Exception {
+        return login("admin", "admin123");
+    }
+
+    private String login(String username, String password) throws Exception {
         MvcResult result = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"admin\",\"password\":\"admin123\"}"))
+                        .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}"))
                 .andExpect(status().isOk())
                 .andReturn();
         return lerJson(result).path("accessToken").asText();

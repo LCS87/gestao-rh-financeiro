@@ -79,11 +79,37 @@ class SstIntegrationTest {
         String pcmsoId = pcmso.path("id").asText();
         mockMvc.perform(patch("/sst/pcmso/{id}/status", pcmsoId).param("status", "REALIZADO")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)).andExpect(status().isOk());
+
+        // Status ASO (pré-checagem operacional)
+        JsonNode statusAso = lerJson(mockMvc.perform(get("/sst/asos/funcionarios/{id}/status", funcionarioId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)).andExpect(status().isOk()).andReturn());
+        assertThat(statusAso.path("possuiAso").asBoolean()).isTrue();
+        assertThat(statusAso.path("vigente").asBoolean()).isTrue();
+        assertThat(statusAso.path("inapto").asBoolean()).isFalse();
+        assertThat(statusAso.path("vencido").asBoolean()).isFalse();
+
+        // Matriz 401/403 em endpoint clínico (M3)
+        mockMvc.perform(get("/sst/asos/funcionarios/{id}/status", funcionarioId))
+                .andExpect(status().isForbidden());
+        String tokenFinanceiro = login("financeiro", "admin123");
+        mockMvc.perform(get("/sst/asos/funcionarios/{id}/status", funcionarioId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenFinanceiro))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/sst/atestados")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenFinanceiro))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/sst/asos")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenFinanceiro)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(asoPayload))
+                .andExpect(status().isForbidden());
     }
 
-    private String loginAdmin() throws Exception {
+    private String loginAdmin() throws Exception { return login("admin", "admin123"); }
+
+    private String login(String username, String password) throws Exception {
         MvcResult result = mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"admin\",\"password\":\"admin123\"}")).andExpect(status().isOk()).andReturn();
+                .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}")).andExpect(status().isOk()).andReturn();
         return lerJson(result).path("accessToken").asText();
     }
     private JsonNode lerJson(MvcResult result) throws Exception {

@@ -205,7 +205,7 @@ Resumo executivo:
 - **Falta:** ampliar cobertura até 70%, aprofundar UI/fluxos M1-M4, e resolver pendências externas/decisões (item 8).
 
 ### O que falta (prioridade prática)
-1. **Cobertura de testes (meta 70%)**: hoje 45,57% linhas / 8,53% branches (gate 45%/8%). Priorizar serviços grandes (EngajamentoService, DashboardService, ContrachequeService, fluxos folha/rescisão) e testes de integração/controllers.
+1. **Cobertura de testes (meta 70%)**: hoje 45,94% linhas / 8,82% branches (gate 45%/8%). Priorizar serviços grandes (EngajamentoService, DashboardService, ContrachequeService, fluxos folha/rescisão) e testes de integração/controllers.
 2. **M1 (ATS) UI/fluxo**: MVP entregue (vagas/candidatos/kanban). Faltam entrevistas, aprovação/admissão na UI, consentimento LGPD, export CSV, paginação server-side e regras jurídicas avançadas.
 3. **M2 (discadora/produtividade)**: sync real bloqueado por contrato MIRROR-DB (login_history/work_break_history). Integração deve seguir por API/adapter (sem leitura direta de DB).
 4. **M3 (SST)**: fundação + anexos + bloqueio opt-in entregues. Faltam validação operacional da regra de bloqueio ASO, matriz final de acesso (mínimo necessário), fluxo eSocial permanece fora.
@@ -235,7 +235,7 @@ mvn test
 
 Estado atual (2026-12-26):
 - mvn test / mvn verify passando no main.
-- **Cobertura JaCoCo:** 45,57% linhas / 8,53% branches (gate atual 45%/8%, meta 70%).
+- **Cobertura JaCoCo:** 45,94% linhas / 8,82% branches (gate atual 45%/8%, meta 70%).
 - **Qualidade estática no erify:** PMD, Checkstyle e SpotBugs ativos com fail-on-violation; PMD usa config/pmd/ruleset.xml (exclusões deprecadas/ruidosas documentadas).
 
 A suíte cobre (visão geral):

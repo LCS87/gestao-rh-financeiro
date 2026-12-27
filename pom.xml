@@ -267,6 +267,12 @@
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.11</version>
+                <configuration>
+                    <excludes>
+                        <exclude>**/Q*.class</exclude>
+                        <exclude>**/*$Q*.class</exclude>
+                    </excludes>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>
@@ -296,12 +302,12 @@
                                         <limit>
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.515</minimum>
+                                            <minimum>0.63</minimum>
                                         </limit>
                                         <limit>
                                             <counter>BRANCH</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.103</minimum>
+                                            <minimum>0.105</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
@@ -393,6 +399,7 @@
         </plugins>
     </build>
 </project>
+
 
 
 

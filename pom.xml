@@ -26,7 +26,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <springdoc.version>3.3.1</springdoc.version>
         <jasypt.version>3.0.5</jasypt.version>
-        <jwt.version>0.12.3</jwt.version>
+        <jwt.version>0.13.0</jwt.version>
         <jasperreports.version>6.20.6</jasperreports.version>
         <testcontainers.version>1.21.4</testcontainers.version>
         <querydsl.version>5.0.0</querydsl.version>

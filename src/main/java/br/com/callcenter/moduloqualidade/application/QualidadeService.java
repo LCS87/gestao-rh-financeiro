@@ -135,9 +135,10 @@ public class QualidadeService {
         long feedbacks = feedbackRepository.findByFuncionarioIdOrderByDataFeedbackDesc(funcionarioId).stream().filter(f -> dentroPeriodo(f.getDataFeedback(), inicio, fim)).count();
         long pdisAbertos = pdiRepository.findByFuncionarioIdOrderByDataInicioDesc(funcionarioId).stream().filter(p -> p.getStatus() == StatusPdi.ABERTO || p.getStatus() == StatusPdi.EM_ANDAMENTO).count();
         long treinConcl = participanteRepository.findByFuncionarioId(funcionarioId).stream().filter(p -> "CONCLUIDO".equalsIgnoreCase(p.getStatus()) || Boolean.TRUE.equals(p.getCertificadoEmitido())).count();
-                BigDecimal bonus = calcularBonusQualidade(media);
+                        BigDecimal bonus = calcularBonusQualidade(media);
+        long criteriosAtivos = criterioMonitoriaRepository.findByAtivoTrueOrderByOrdemAscNomeAsc().size();
         return new ScorecardQualidadeResponse(funcionarioId, monitorias.size(), media, feedbacks, pdisAbertos, treinConcl, bonus,
-                "Bonus calculado por faixas configuraveis (QUALIDADE_BONUS_FAIXA*_NOTA/PCT). Validar politica final com negocio.");
+                "Bonus calculado por faixas configuraveis (QUALIDADE_BONUS_FAIXA*_NOTA/PCT). Validar politica final com negocio.", criteriosAtivos);
     }
 
     private BigDecimal calcularBonusQualidade(BigDecimal media) {
@@ -175,6 +176,33 @@ public class QualidadeService {
         t.setDataInicio(req.dataInicio()); t.setDataFim(req.dataFim()); t.setCargaHoraria(req.cargaHoraria());
         t.setStatus(req.status() == null ? (t.getStatus() == null ? "PLANEJADO" : t.getStatus()) : req.status());
     }
+    @Transactional(readOnly = true)
+    public byte[] exportarMonitoriasCsv(UUID funcionarioId, LocalDate inicio, LocalDate fim) {
+        List<MonitoriaQualidade> list = funcionarioId == null ? monitoriaRepository.findAll() : monitoriaRepository.findByFuncionarioIdOrderByDataAvaliacaoDesc(funcionarioId);
+        StringBuilder sb = new StringBuilder();
+        sb.append("id;funcionarioId;avaliadorId;dataAvaliacao;nota;canal;criterioJson;feedback\n");
+        for (MonitoriaQualidade m : list) {
+            if (inicio != null && m.getDataAvaliacao() != null && m.getDataAvaliacao().isBefore(inicio)) continue;
+            if (fim != null && m.getDataAvaliacao() != null && m.getDataAvaliacao().isAfter(fim)) continue;
+            sb.append(csv(m.getId())).append(';')
+              .append(csv(m.getFuncionarioId())).append(';')
+              .append(csv(m.getAvaliadorId())).append(';')
+              .append(csv(m.getDataAvaliacao())).append(';')
+              .append(csv(m.getNota())).append(';')
+              .append(csv(m.getCanal())).append(';')
+              .append(csv(m.getCriterioJson())).append(';')
+              .append(csv(m.getFeedback())).append('\n');
+        }
+        return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private String csv(Object v) {
+        if (v == null) return "";
+        String s = String.valueOf(v).replace("\"", "\"\"");
+        if (s.contains(";") || s.contains("\"") || s.contains("\n") || s.contains("\r")) return "\"" + s + "\"";
+        return s;
+    }
+
     private void validarFuncionario(UUID funcionarioId) {
         if (funcionarioId == null) throw new ResourceNotFoundException("Funcionário não informado");
         funcionarioRepository.findById(funcionarioId).orElseThrow(() -> new ResourceNotFoundException("Funcionário não encontrado"));

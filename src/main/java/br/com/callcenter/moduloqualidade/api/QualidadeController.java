@@ -13,6 +13,17 @@ public class QualidadeController {
     @GetMapping("/monitorias") @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
     public ResponseEntity<List<MonitoriaResponse>> listarMonitorias(@RequestParam(required=false) UUID funcionarioId){ return ResponseEntity.ok(service.listarMonitorias(funcionarioId)); }
 
+    @GetMapping(value="/monitorias/export/csv", produces="text/csv")
+    @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
+    public ResponseEntity<byte[]> exportarMonitorias(@RequestParam(required=false) UUID funcionarioId,
+                                                     @RequestParam(required=false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+                                                     @RequestParam(required=false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim) {
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"monitorias-qualidade.csv\"")
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(service.exportarMonitoriasCsv(funcionarioId, inicio, fim));
+    }
+
     @PostMapping("/feedbacks") @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")
     public ResponseEntity<FeedbackResponse> criarFeedback(@RequestBody FeedbackRequest req){ return ResponseEntity.status(HttpStatus.CREATED).body(service.registrarFeedback(req)); }
     @GetMapping("/feedbacks") @PreAuthorize("hasAnyRole('ADMIN','RH','GESTOR')")

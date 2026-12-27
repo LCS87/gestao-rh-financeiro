@@ -282,8 +282,8 @@ public class EngajamentoService {
                     .map(d -> (Long) d[1])
                     .findFirst()
                     .orElse(0L));
-            opcaoMap.put("percentual", totalVotos > 0 ? 
-                    ((double) opcaoMap.get("totalVotos") / totalVotos * 100) : 0.0);
+            long votosOpcao = (Long) opcaoMap.get("totalVotos");
+            opcaoMap.put("percentual", totalVotos > 0 ? (votosOpcao * 100.0 / totalVotos) : 0.0);
             opcoesComVotos.add(opcaoMap);
         }
         

@@ -201,6 +201,43 @@ class TelefoniaProdutividadeServiceTest {
     }
 
     @Test
+    void sincronizarChamadas_atualiza_eCamposNulos() {
+        Map<String,Object> chamada = new HashMap<>();
+        chamada.put("call_id","c1"); chamada.put("agent_id","A1"); chamada.put("status","ANSWERED");
+        chamada.put("started_at","2026-12-01 11:00:00"); chamada.put("duration","300");
+        DiscadorChamada existente = new DiscadorChamada(); existente.setId(UUID.randomUUID());
+        when(mirrorDbClient.listarChamadas(ini,fim)).thenReturn(List.of(chamada));
+        when(mirrorDbClient.nomeFonte()).thenReturn("MIRROR_DB");
+        when(chamadaRepository.findBySourceAndExternalId("MIRROR_DB","c1")).thenReturn(Optional.of(existente));
+        when(agenteFuncionarioRepository.findBySourceAndAgentId(anyString(), anyString())).thenReturn(Optional.empty());
+        when(chamadaRepository.save(any())).thenAnswer(i->i.getArgument(0));
+
+        SyncResultadoResponse r = service.sincronizarChamadas(ini,fim);
+        assertEquals(1, r.atualizados());
+    }
+
+    @Test
+    void registrarPausaManual_classificacoesNr17() {
+        when(agenteFuncionarioRepository.findBySourceAndAgentId(anyString(), anyString())).thenReturn(Optional.empty());
+        when(pausaRepository.findBySourceAndExternalId(anyString(), anyString())).thenReturn(Optional.empty());
+        when(pausaRepository.save(any())).thenAnswer(i->{ DiscadorPausa p=i.getArgument(0); p.setId(UUID.randomUUID()); return p; });
+
+        assertEquals("REFEICAO", service.registrarPausaManual(new DiscadorPausaRequest("p2","A1","Ag",null,"ALMOCO",ini,fim,3600)).classificacaoNr17());
+        assertEquals("PESSOAL", service.registrarPausaManual(new DiscadorPausaRequest("p3","A1","Ag",null,"BANHEIRO",ini,fim,300)).classificacaoNr17());
+        assertEquals("TREINAMENTO", service.registrarPausaManual(new DiscadorPausaRequest("p4","A1","Ag",null,"TREINAMENTO",ini,fim,1800)).classificacaoNr17());
+        assertEquals("OUTRA", service.registrarPausaManual(new DiscadorPausaRequest("p5","A1","Ag",null,"SISTEMA",ini,fim,100)).classificacaoNr17());
+        assertEquals("NAO_CLASSIFICADA", service.registrarPausaManual(new DiscadorPausaRequest("p6","A1","Ag",null,null,ini,fim,100)).classificacaoNr17());
+    }
+
+    @Test
+    void resumoNr17_semDescanso_abaixo20min() {
+        DiscadorPausa curto = new DiscadorPausa(); curto.setAgentId("A1"); curto.setInicioAt(LocalDateTime.of(2026,12,1,10,0)); curto.setDuracaoSegundos(600); curto.setClassificacaoNr17("PAUSA_DESCANSO");
+        when(pausaRepository.findByInicioAtBetweenOrderByInicioAtDesc(ini,fim)).thenReturn(List.of(curto));
+        List<Nr17ResumoResponse> out = service.resumoNr17(ini,fim);
+        assertTrue(out.get(0).observacao().contains("abaixo de 20"));
+    }
+
+    @Test
     void vincularAgente_cria() {
         when(agenteFuncionarioRepository.findBySourceAndAgentId("MIRROR_DB","A1")).thenReturn(Optional.empty());
         when(agenteFuncionarioRepository.save(any())).thenAnswer(i->{ DiscadorAgenteFuncionario e=i.getArgument(0); e.setId(UUID.randomUUID()); return e; });

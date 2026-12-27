@@ -194,6 +194,58 @@ class CicloAvaliacaoServiceTest {
     }
 
     @Test
+    void criar_autoavaliacaoDataInvalida_lanca() {
+        CicloAvaliacao c = cicloBase();
+        c.setDataInicioAutoavaliacao(LocalDate.now().plusDays(5));
+        c.setDataFimAutoavaliacao(LocalDate.now().plusDays(1));
+        when(cicloAvaliacaoRepository.existsByNomeAndAnoReferenciaAndTipo(any(), any(), any())).thenReturn(false);
+        assertThrows(IllegalArgumentException.class, () -> service.criarCiclo(c));
+    }
+
+    @Test
+    void criar_autoavaliacaoForaPeriodo_lanca() {
+        CicloAvaliacao c = cicloBase();
+        c.setDataInicioAutoavaliacao(LocalDate.now().minusDays(20)); // antes do inicio do ciclo
+        c.setDataFimAutoavaliacao(LocalDate.now().plusDays(1));
+        when(cicloAvaliacaoRepository.existsByNomeAndAnoReferenciaAndTipo(any(), any(), any())).thenReturn(false);
+        assertThrows(IllegalArgumentException.class, () -> service.criarCiclo(c));
+    }
+
+    @Test
+    void criar_avaliacaoGestorForaPeriodo_lanca() {
+        CicloAvaliacao c = cicloBase();
+        c.setDataInicioAvaliacaoGestor(LocalDate.now().minusDays(5));
+        c.setDataFimAvaliacaoGestor(LocalDate.now().plusDays(50)); // depois do fim
+        when(cicloAvaliacaoRepository.existsByNomeAndAnoReferenciaAndTipo(any(), any(), any())).thenReturn(false);
+        assertThrows(IllegalArgumentException.class, () -> service.criarCiclo(c));
+    }
+
+    @Test
+    void criar_feedbackInvalido_lanca() {
+        CicloAvaliacao c = cicloBase();
+        c.setDataInicioFeedback(LocalDate.now().plusDays(10));
+        c.setDataFimFeedback(LocalDate.now().plusDays(5));
+        when(cicloAvaliacaoRepository.existsByNomeAndAnoReferenciaAndTipo(any(), any(), any())).thenReturn(false);
+        assertThrows(IllegalArgumentException.class, () -> service.criarCiclo(c));
+    }
+
+    @Test
+    void atualizar_statusAutomatico_planejado() {
+        CicloAvaliacao existente = cicloBase();
+        existente.setStatus(StatusCicloAvaliacao.PLANEJADO);
+        CicloAvaliacao atualizado = cicloBase();
+        atualizado.setDataInicio(LocalDate.now().plusDays(10));
+        atualizado.setDataFim(LocalDate.now().plusDays(20));
+        atualizado.setDataInicioAutoavaliacao(null); atualizado.setDataFimAutoavaliacao(null);
+        atualizado.setDataInicioAvaliacaoGestor(null); atualizado.setDataFimAvaliacaoGestor(null);
+        atualizado.setDataInicioFeedback(null); atualizado.setDataFimFeedback(null);
+        when(cicloAvaliacaoRepository.findById(existente.getId())).thenReturn(Optional.of(existente));
+        when(cicloAvaliacaoRepository.save(any())).thenAnswer(i->i.getArgument(0));
+        CicloAvaliacao salvo = service.atualizarCiclo(existente.getId(), atualizado);
+        assertEquals(StatusCicloAvaliacao.PLANEJADO, salvo.getStatus());
+    }
+
+    @Test
     void consultasAnoEAndamento() {
         when(cicloAvaliacaoRepository.findCiclosEmAndamento(any())).thenReturn(List.of(new CicloAvaliacao()));
         when(cicloAvaliacaoRepository.findByAno(2026)).thenReturn(List.of(new CicloAvaliacao()));

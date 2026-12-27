@@ -138,7 +138,7 @@ Status consolidado em 2026-12-26 (itens 1-7 da sequência executados no código;
 ### Concluído no código (itens 1-7)
 - Item 1: hardening operacional seguro (log JWT inválido, restauração/log em ContrachequeController, AgendamentoFolhaService com `REQUIRES_NEW` por item).
 - Item 2: qualidade estática com fail-on-violation no `verify` (PMD/Checkstyle/SpotBugs) + ruleset PMD documentado (`config/pmd/ruleset.xml`).
-- Item 3: cobertura ampliada (testes unitários financeiro/RH/ponto/folha/agendamento/avaliação); JaCoCo atual 45,69% linhas / 8,00% branches (gate 73,5%/13,2%, meta 70%).
+- Item 3: cobertura ampliada (testes unitários financeiro/RH/ponto/folha/agendamento/avaliação); JaCoCo atual 45,69% linhas / 8,00% branches (gate 73,6%/13,5%, meta 70%).
 - Item 4 (M2): endpoints de produtividade/NR-17 (`GET /telefonia/produtividade/agentes`, `GET /telefonia/nr17/resumo`) e agregações; sync MIRROR-DB mantém bloqueio explícito por contrato.
 - Item 5 (M3): anexos ASO/atestado (V32, upload/list/download, RBAC ADMIN/RH/SST, auditado) + bloqueio opt-in por ASO vencido (`app.sst.bloquear-aso-vencido`, default `false`) integrado no registro de ponto via porta `core.sst.AsoVigenciaValidator`.
 - Item 6 (M4): bônus de qualidade configurável por parâmetros (`QUALIDADE_BONUS_FAIXA*_NOTA/PCT`, defaults preservados) + critérios de monitoria configuráveis (V33, CRUD `/qualidade/criterios`).

@@ -4,7 +4,19 @@ Sistema integrado de gestão de Recursos Humanos e Financeiro desenvolvido para 
 
 ## 📋 Visão Geral
 
-![Tela de login](docs/screenshot-login.png)
+### Capturas da aplicação
+
+| Login | ATS - Vagas |
+|---|---|
+| ![Login](docs/screenshot-login.png) | ![ATS Vagas](docs/screenshot-ats-vagas.png) |
+
+| ATS - Candidatos | ATS - Candidaturas/Kanban |
+|---|---|
+| ![ATS Candidatos](docs/screenshot-ats-candidatos.png) | ![ATS Kanban](docs/screenshot-ats-kanban.png) |
+
+| ATS - Entrevistas |
+|---|
+| ![ATS Entrevistas](docs/screenshot-ats-entrevistas.png) |
 
 Este sistema foi projetado para resolver os principais desafios de gestão de RH e financeiro em call centers:
 

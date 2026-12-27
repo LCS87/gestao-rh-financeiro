@@ -5,7 +5,7 @@
               http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" 
               name="contracheque" pageWidth="595" pageHeight="842" 
               whenNoDataType="NoDataSection" columnWidth="555" leftMargin="20" 
-              rightMargin="20" topMargin="20" bottomMargin="20" uuid="contracheque">
+              rightMargin="20" topMargin="20" bottomMargin="20" uuid="a3b2c1d0-1234-4567-89ab-000000000001">
     
     <property name="ireport.encoding" value="UTF-8"/>
     
@@ -40,7 +40,7 @@
     <title>
         <band height="100" splitType="Stretch">
             <staticText>
-                <reportElement x="0" y="0" width="555" height="30" uuid="title"/>
+                <reportElement x="0" y="0" width="555" height="30" uuid="00000000-0000-4000-8000-000000000001"/>
                 <textElement textAlignment="Center" verticalAlignment="Middle">
                     <font size="16" isBold="true"/>
                 </textElement>
@@ -48,7 +48,7 @@
             </staticText>
             
             <textField>
-                <reportElement x="0" y="40" width="275" height="20" uuid="funcionario"/>
+                <reportElement x="0" y="40" width="275" height="20" uuid="00000000-0000-4000-8000-000000000002"/>
                 <textElement>
                     <font size="12"/>
                 </textElement>
@@ -56,7 +56,7 @@
             </textField>
             
             <textField>
-                <reportElement x="280" y="40" width="275" height="20" uuid="cpf"/>
+                <reportElement x="280" y="40" width="275" height="20" uuid="00000000-0000-4000-8000-000000000003"/>
                 <textElement>
                     <font size="12"/>
                 </textElement>
@@ -64,7 +64,7 @@
             </textField>
             
             <textField>
-                <reportElement x="0" y="60" width="275" height="20" uuid="mesAno"/>
+                <reportElement x="0" y="60" width="275" height="20" uuid="00000000-0000-4000-8000-000000000004"/>
                 <textElement>
                     <font size="12"/>
                 </textElement>
@@ -72,7 +72,7 @@
             </textField>
             
             <textField>
-                <reportElement x="280" y="60" width="275" height="20" uuid="dataEmissao"/>
+                <reportElement x="280" y="60" width="275" height="20" uuid="00000000-0000-4000-8000-000000000005"/>
                 <textElement>
                     <font size="12"/>
                 </textElement>
@@ -84,7 +84,7 @@
     <pageHeader>
         <band height="20" splitType="Stretch">
             <staticText>
-                <reportElement x="0" y="0" width="555" height="20" uuid="proventosTitle"/>
+                <reportElement x="0" y="0" width="555" height="20" uuid="00000000-0000-4000-8000-000000000006"/>
                 <textElement>
                     <font size="12" isBold="true"/>
                 </textElement>
@@ -97,38 +97,38 @@
         <band height="200" splitType="Stretch">
             <!-- Proventos -->
             <textField>
-                <reportElement x="0" y="0" width="150" height="20" uuid="salarioBase"/>
+                <reportElement x="0" y="0" width="150" height="20" uuid="00000000-0000-4000-8000-000000000007"/>
                 <textElement/>
                 <textFieldExpression><![CDATA["Salário Base: " + $P{SALARIO_BASE}]]></textFieldExpression>
             </textField>
             
             <textField>
-                <reportElement x="0" y="20" width="150" height="20" uuid="horasExtras"/>
+                <reportElement x="0" y="20" width="150" height="20" uuid="00000000-0000-4000-8000-000000000008"/>
                 <textElement/>
                 <textFieldExpression><![CDATA["Horas Extras: " + $P{HORAS_EXTRAS}]]></textFieldExpression>
             </textField>
             
             <textField>
-                <reportElement x="0" y="40" width="150" height="20" uuid="adicionalNoturno"/>
+                <reportElement x="0" y="40" width="150" height="20" uuid="00000000-0000-4000-8000-000000000009"/>
                 <textElement/>
                 <textFieldExpression><![CDATA["Adicional Noturno: " + $P{ADICIONAL_NOTURNO}]]></textFieldExpression>
             </textField>
             
             <textField>
-                <reportElement x="0" y="60" width="150" height="20" uuid="comissoes"/>
+                <reportElement x="0" y="60" width="150" height="20" uuid="00000000-0000-4000-8000-00000000000a"/>
                 <textElement/>
                 <textFieldExpression><![CDATA["Comissões: " + $P{COMISSOES}]]></textFieldExpression>
             </textField>
             
             <textField>
-                <reportElement x="0" y="80" width="150" height="20" uuid="bonus"/>
+                <reportElement x="0" y="80" width="150" height="20" uuid="00000000-0000-4000-8000-00000000000b"/>
                 <textElement/>
                 <textFieldExpression><![CDATA["Bônus: " + $P{BONUS}]]></textFieldExpression>
             </textField>
             
             <!-- Total Proventos -->
             <textField>
-                <reportElement x="0" y="110" width="150" height="20" uuid="totalProventos"/>
+                <reportElement x="0" y="110" width="150" height="20" uuid="00000000-0000-4000-8000-00000000000c"/>
                 <textElement>
                     <font isBold="true"/>
                 </textElement>
@@ -137,7 +137,7 @@
             
             <!-- Descontos -->
             <staticText>
-                <reportElement x="200" y="130" width="150" height="20" uuid="descontosTitle"/>
+                <reportElement x="200" y="130" width="150" height="20" uuid="00000000-0000-4000-8000-00000000000d"/>
                 <textElement>
                     <font size="12" isBold="true"/>
                 </textElement>
@@ -145,19 +145,19 @@
             </staticText>
             
             <textField>
-                <reportElement x="200" y="150" width="150" height="20" uuid="inss"/>
+                <reportElement x="200" y="150" width="150" height="20" uuid="00000000-0000-4000-8000-00000000000e"/>
                 <textElement/>
                 <textFieldExpression><![CDATA["INSS: " + $P{INSS}]]></textFieldExpression>
             </textField>
             
             <textField>
-                <reportElement x="200" y="170" width="150" height="20" uuid="irrf"/>
+                <reportElement x="200" y="170" width="150" height="20" uuid="00000000-0000-4000-8000-00000000000f"/>
                 <textElement/>
                 <textFieldExpression><![CDATA["IRRF: " + $P{IRRF}]]></textFieldExpression>
             </textField>
             
             <textField>
-                <reportElement x="200" y="190" width="150" height="20" uuid="fgts"/>
+                <reportElement x="200" y="190" width="150" height="20" uuid="00000000-0000-4000-8000-000000000010"/>
                 <textElement/>
                 <textFieldExpression><![CDATA["FGTS: " + $P{FGTS}]]></textFieldExpression>
             </textField>
@@ -167,7 +167,7 @@
     <columnFooter>
         <band height="60" splitType="Stretch">
             <textField>
-                <reportElement x="0" y="0" width="150" height="20" uuid="totalDescontos"/>
+                <reportElement x="0" y="0" width="150" height="20" uuid="00000000-0000-4000-8000-000000000011"/>
                 <textElement>
                     <font isBold="true"/>
                 </textElement>
@@ -175,7 +175,7 @@
             </textField>
             
             <textField>
-                <reportElement x="0" y="30" width="200" height="20" uuid="salarioLiquido"/>
+                <reportElement x="0" y="30" width="200" height="20" uuid="00000000-0000-4000-8000-000000000012"/>
                 <textElement>
                     <font size="14" isBold="true"/>
                 </textElement>
@@ -187,7 +187,7 @@
     <pageFooter>
         <band height="30" splitType="Stretch">
             <textField>
-                <reportElement x="0" y="10" width="555" height="20" uuid="footer"/>
+                <reportElement x="0" y="10" width="555" height="20" uuid="00000000-0000-4000-8000-000000000013"/>
                 <textElement textAlignment="Center"/>
                 <textFieldExpression><![CDATA["Sistema de Gestão RH e Financeiro - Call Center"]]></textFieldExpression>
             </textField>

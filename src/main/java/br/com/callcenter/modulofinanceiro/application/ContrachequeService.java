@@ -110,8 +110,8 @@ public class ContrachequeService {
                 JasperReport jasperReport = JasperCompileManager.compileReport(jrxmlStream);
                 JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parameters, new JREmptyDataSource());
                 return JasperExportManager.exportReportToPdf(jasperPrint);
-            } catch (IOException ex) {
-                log.warn("Arquivo .jrxml nao encontrado, gerando PDF simplificado");
+            } catch (Exception ex) {
+                log.warn("Falha ao usar jrxml, gerando PDF simplificado: {}", ex.getMessage());
                 return gerarPdfSimplificado(parameters);
             }
         }
@@ -184,6 +184,7 @@ public class ContrachequeService {
             }
             y += 6;
         }
+        detailBand.setHeight(Math.max(16, y + 10));
         detailBand.setSplitType(SplitTypeEnum.STRETCH);
 
         // JasperReports 6.x não expõe setDetailSection público no JasperDesign;

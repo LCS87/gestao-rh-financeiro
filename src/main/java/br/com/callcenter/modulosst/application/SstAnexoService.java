@@ -35,7 +35,7 @@ public class SstAnexoService {
         validarReferencia(tipo, referenciaId);
         if (arquivo == null || arquivo.isEmpty()) throw new BusinessException("Arquivo obrigatorio");
         try {
-            Path dir = Paths.get(diretorioBase, "sst", tipo.toLowerCase(), referenciaId.toString());
+            Path dir = Paths.get(diretorioBase, "sst", tipo.toLowerCase(java.util.Locale.ROOT), referenciaId.toString());
             Files.createDirectories(dir);
             String nomeSeguro = (arquivo.getOriginalFilename() == null ? "anexo" : arquivo.getOriginalFilename()).replaceAll("[^a-zA-Z0-9._-]", "_");
             String nomeArquivo = UUID.randomUUID() + "_" + nomeSeguro;
@@ -95,6 +95,6 @@ public class SstAnexoService {
 
     private String normalizarTipo(String tipo) {
         if (tipo == null) throw new BusinessException("referenciaTipo obrigatorio");
-        return tipo.trim().toUpperCase();
+        return tipo.trim().toUpperCase(java.util.Locale.ROOT);
     }
 }

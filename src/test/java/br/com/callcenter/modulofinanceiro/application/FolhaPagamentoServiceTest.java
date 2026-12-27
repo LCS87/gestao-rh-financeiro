@@ -253,4 +253,60 @@ class FolhaPagamentoServiceTest {
         service.deletar(id);
         verify(folhaPagamentoRepository).delete(folha);
     }
+
+    @Test
+    void deveValidarStatusAoProcessarEPagar() {
+        UUID id = UUID.randomUUID();
+        FolhaPagamento folha = new FolhaPagamento();
+        folha.setStatus(FolhaPagamento.StatusFolha.PROCESSADA);
+        when(folhaPagamentoRepository.findById(id)).thenReturn(Optional.of(folha));
+        assertThrows(RuntimeException.class, () -> service.processarFolha(id, 0));
+
+        folha.setStatus(FolhaPagamento.StatusFolha.PROCESSANDO);
+        assertThrows(RuntimeException.class, () -> service.pagarFolha(id, "001", "0001", "123"));
+    }
+
+    @Test
+    void deveRejeitarTipoInvalido() {
+        UUID id = UUID.randomUUID();
+        FolhaPagamento folha = new FolhaPagamento();
+        folha.setStatus(FolhaPagamento.StatusFolha.PROCESSANDO);
+        when(folhaPagamentoRepository.findById(id)).thenReturn(Optional.of(folha));
+
+        assertThrows(RuntimeException.class, () -> service.adicionarProvento(id, "invalido", BigDecimal.TEN));
+        assertThrows(RuntimeException.class, () -> service.adicionarDesconto(id, "invalido", BigDecimal.TEN));
+    }
+
+    @Test
+    void aplicarComissoesNaFolha_ignoraFolhaInexistenteOuPaga() {
+        UUID funcSemFolha = UUID.randomUUID();
+        UUID funcPaga = UUID.randomUUID();
+        ApuracaoComissaoResponse.ApuracaoPorFuncionario item1 = ApuracaoComissaoResponse.ApuracaoPorFuncionario.builder()
+                .funcionarioId(funcSemFolha).totalComissoes(new BigDecimal("100")).build();
+        ApuracaoComissaoResponse.ApuracaoPorFuncionario item2 = ApuracaoComissaoResponse.ApuracaoPorFuncionario.builder()
+                .funcionarioId(funcPaga).totalComissoes(new BigDecimal("50")).build();
+        ApuracaoComissaoResponse apuracao = ApuracaoComissaoResponse.builder()
+                .mesReferencia("2026-12")
+                .totalGeralComissoes(new BigDecimal("150"))
+                .funcionarios(List.of(item1, item2))
+                .build();
+        when(comissaoService.apurarComissoesMes("2026-12")).thenReturn(apuracao);
+        when(folhaPagamentoRepository.findByFuncionarioEAnoMes(funcSemFolha, "2026-12")).thenReturn(null);
+        FolhaPagamento paga = new FolhaPagamento();
+        paga.setStatus(FolhaPagamento.StatusFolha.PAGA);
+        when(folhaPagamentoRepository.findByFuncionarioEAnoMes(funcPaga, "2026-12")).thenReturn(paga);
+
+        int aplicadas = service.aplicarComissoesNaFolha("2026-12");
+
+        assertEquals(0, aplicadas);
+        verify(folhaPagamentoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveBuscarPorFuncionarioEMes() {
+        UUID funcId = UUID.randomUUID();
+        FolhaPagamento folha = new FolhaPagamento();
+        when(folhaPagamentoRepository.findByFuncionarioEAnoMes(funcId, "2026-12")).thenReturn(folha);
+        assertSame(folha, service.buscarPorFuncionarioEMes(funcId, YearMonth.of(2026, 12)));
+    }
 }

@@ -201,11 +201,11 @@ O frontend faz proxy de `/api` para o backend (porta configurada no `vite.config
 
 Resumo executivo:
 - **Feito (base):** Fase 0 (hardening de config/segredos, Flyway+validate, LGPD base, gates) e fundações backend M1-M4 entregues e no main.
-- **Feito (sequência 1-7):** correções operacionais seguras; qualidade estática com fail-on-violation (PMD/Checkstyle/SpotBugs + ruleset); ampliação de testes (JaCoCo 45,69% linhas / 8,00% branches, gate 49%/9,5%); M2 produtividade/NR-17 com endpoints de resumo/conciliação; M3 anexos ASO/atestado + bloqueio opt-in por ASO vencido; M4 bônus configurável por parâmetros + critérios de monitoria; UI frontend ATS (MVP) em /recrutamento.
+- **Feito (sequência 1-7):** correções operacionais seguras; qualidade estática com fail-on-violation (PMD/Checkstyle/SpotBugs + ruleset); ampliação de testes (JaCoCo 45,69% linhas / 8,00% branches, gate 49,8%/9,7%); M2 produtividade/NR-17 com endpoints de resumo/conciliação; M3 anexos ASO/atestado + bloqueio opt-in por ASO vencido; M4 bônus configurável por parâmetros + critérios de monitoria; UI frontend ATS (MVP) em /recrutamento.
 - **Falta:** ampliar cobertura até 70%, aprofundar UI/fluxos M1-M4, e resolver pendências externas/decisões (item 8).
 
 ### O que falta (prioridade prática)
-1. **Cobertura de testes (meta 70%)**: hoje 49,77% linhas / 9,70% branches (gate 49%/9,5%). Priorizar serviços grandes (EngajamentoService, DashboardService, ContrachequeService, fluxos folha/rescisão) e testes de integração/controllers.
+1. **Cobertura de testes (meta 70%)**: hoje 49,88% linhas / 9,76% branches (gate 49,8%/9,7%). Priorizar serviços grandes (EngajamentoService, DashboardService, ContrachequeService, fluxos folha/rescisão) e testes de integração/controllers.
 2. **M1 (ATS) UI/fluxo**: MVP entregue (vagas/candidatos/kanban). Faltam entrevistas, aprovação/admissão na UI, consentimento LGPD, export CSV, paginação server-side e regras jurídicas avançadas.
 3. **M2 (discadora/produtividade)**: sync real bloqueado por contrato MIRROR-DB (login_history/work_break_history). Integração deve seguir por API/adapter (sem leitura direta de DB).
 4. **M3 (SST)**: fundação + anexos + bloqueio opt-in entregues. Faltam validação operacional da regra de bloqueio ASO, matriz final de acesso (mínimo necessário), fluxo eSocial permanece fora.
@@ -235,7 +235,7 @@ mvn test
 
 Estado atual (2026-12-26):
 - mvn test / mvn verify passando no main.
-- **Cobertura JaCoCo:** 49,77% linhas / 9,70% branches (gate atual 49%/9,5%, meta 70%).
+- **Cobertura JaCoCo:** 49,88% linhas / 9,76% branches (gate atual 49,8%/9,7%, meta 70%).
 - **Qualidade estática no erify:** PMD, Checkstyle e SpotBugs ativos com fail-on-violation; PMD usa config/pmd/ruleset.xml (exclusões deprecadas/ruidosas documentadas).
 
 A suíte cobre (visão geral):

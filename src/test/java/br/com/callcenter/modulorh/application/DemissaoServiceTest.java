@@ -134,4 +134,59 @@ class DemissaoServiceTest {
         demissao.setStatus(Demissao.StatusDemissao.INICIADA);
         assertThrows(BusinessException.class, () -> service.finalizarDemissao(id));
     }
+
+    @Test
+    void deveLancarQuandoNaoEncontrado() {
+        UUID id = UUID.randomUUID();
+        when(demissaoRepository.findById(id)).thenReturn(Optional.empty());
+        when(demissaoRepository.findByFuncionarioId(id)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.buscarPorId(id));
+        assertThrows(ResourceNotFoundException.class, () -> service.buscarPorFuncionarioId(id));
+        assertThrows(ResourceNotFoundException.class, () -> service.calcularRescisao(id));
+        assertThrows(ResourceNotFoundException.class, () -> service.finalizarDemissao(id));
+        assertThrows(ResourceNotFoundException.class, () -> service.deletar(id));
+    }
+
+    @Test
+    void calcularRescisao_funcionarioNaoEncontrado_lanca() {
+        UUID id = UUID.randomUUID();
+        UUID funcId = UUID.randomUUID();
+        Demissao demissao = Demissao.builder().id(id).funcionarioId(funcId).status(Demissao.StatusDemissao.INICIADA).build();
+        when(demissaoRepository.findById(id)).thenReturn(Optional.of(demissao));
+        when(funcionarioRepository.findById(funcId)).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class, () -> service.calcularRescisao(id));
+    }
+
+    @Test
+    void atualizar_funcionarioNaoEncontrado_lanca() {
+        UUID id = UUID.randomUUID();
+        UUID funcId = UUID.randomUUID();
+        Demissao demissao = Demissao.builder().id(id).funcionarioId(funcId).status(Demissao.StatusDemissao.INICIADA).build();
+        DemissaoDto dto = new DemissaoDto();
+        dto.setFuncionarioId(funcId);
+        when(demissaoRepository.findById(id)).thenReturn(Optional.of(demissao));
+        when(funcionarioRepository.findById(funcId)).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class, () -> service.atualizar(id, dto));
+    }
+
+    @Test
+    void criar_comStatusNuloNoDto_mantemStatusIniciada() {
+        UUID funcId = UUID.randomUUID();
+        Funcionario funcionario = new Funcionario();
+        funcionario.setId(funcId);
+        funcionario.setStatus(Funcionario.StatusFuncionario.ATIVO);
+        DemissaoDto dto = new DemissaoDto();
+        dto.setFuncionarioId(funcId);
+        dto.setDataDemissao(LocalDate.now());
+        dto.setTipoDemissao(Demissao.TipoDemissao.SEM_JUSTA_CAUSA);
+        dto.setStatus(null);
+
+        when(funcionarioRepository.findById(funcId)).thenReturn(Optional.of(funcionario));
+        when(demissaoRepository.existsByFuncionarioId(funcId)).thenReturn(false);
+        when(demissaoRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        Demissao criada = service.criar(dto);
+        assertEquals(Demissao.StatusDemissao.INICIADA, criada.getStatus());
+    }
 }

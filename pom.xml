@@ -286,8 +286,8 @@
                             <goal>report</goal>
                         </goals>
                     </execution>
-                    <!-- Piso atual (~28.4% linhas / 4.28% branches em 19/12/2026):
-                         ratchet impede regressao e deve subir com os novos modulos ate 70%. -->
+                    <!-- Piso atual (87,64% linhas / 64,64% branches em 28/12/2026):
+                         ratchet impede regressao; faixa alvo 80-90% linhas. -->
                     <execution>
                         <id>check</id>
                         <phase>verify</phase>
@@ -302,12 +302,12 @@
                                         <limit>
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.755</minimum>
+                                            <minimum>0.865</minimum>
                                         </limit>
                                         <limit>
                                             <counter>BRANCH</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.138</minimum>
+                                            <minimum>0.63</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
